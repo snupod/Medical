@@ -125,7 +125,9 @@ pub fn form_kunjungan(pasien_id: i64, no_rm: &str, induk: &DataInduk, penjamin: 
         "poli_id": induk.poli.to_string(),
         "dokter_id": induk.dokter.to_string(),
         "penjamin_id": penjamin.unwrap_or(induk.penjamin).to_string(),
-        "tanggal": laravel::now().date().to_string(),
+        "tanggal": app::kernel::waktu::tanggal(app::adaptor::waktu::sekarang())
+            .expect("tanggal sah")
+            .to_string(),
         "jam": "08:30",
         "pasien_info_nama": "Pasien Pendaftaran",
         "pasien_info_no_rm": no_rm,

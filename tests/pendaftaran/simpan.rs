@@ -32,7 +32,7 @@ async fn alur_pendaftaran_simpan(app: Application) -> laravel::Result<()> {
     assert_eq!(baris.antrian.as_deref(), Some("A-1"));
     assert_eq!(baris.status.as_deref(), Some("1"));
     // Format nomor register: urutan-kode kelamin-jam bulan-tanggal tanggal hari ini.
-    let hari = laravel::now().date();
+    let hari = app::kernel::waktu::tanggal(app::adaptor::waktu::sekarang()).expect("tanggal sah");
     let ekor = format!(
         "-01-08{:02}-{:02}{:02}{}",
         hari.month(),

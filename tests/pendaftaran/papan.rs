@@ -37,7 +37,13 @@ async fn alur_pendaftaran_papan(app: Application) -> laravel::Result<()> {
     events.assert_dispatched_where::<PendaftaranHadir>(|e| e.nomor_register == nomor);
 
     let papan = app
-        .get(format!("/api/pendaftaran/data?tanggal={}", laravel::now().date()).as_str())
+        .get(
+            format!(
+                "/api/pendaftaran/data?tanggal={}",
+                app::kernel::waktu::tanggal(app::adaptor::waktu::sekarang()).expect("tanggal sah")
+            )
+            .as_str(),
+        )
         .acting_as(&pengguna)
         .await;
     papan.assert_ok().assert_json(json!({
