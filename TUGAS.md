@@ -96,7 +96,7 @@ Proyek dipindahkan dari `D:\develop` (komputer lama) ke `C:\Users\dhrig\Document
 ## Tugas di luar cakupan lokal (belum dikerjakan)
 | ID | Tugas | Status | Keterangan | Catatan |
 |---|---|---|---|---|
-| F0-08 | Verifikasi CI di GitHub (`.github/workflows/ci.yml`) | `Belum` | CI sudah disesuaikan ke MariaDB, tetapi belum pernah dijalankan karena perlu push ke GitHub | #001 |
+| F0-08 | Verifikasi CI di GitHub (`.github/workflows/ci.yml`) | `Selesai` | Push pertama `v0.1.0-alpha.1` ke `snupod/Medical` menjalankan CI; setelah perbaikan format `package.json`, env `APP_NAME`/`DB_TIME_PRECISION=0`, dan tanggal test zona Jakarta, run `48839485318` (commit `3c5e659`) **sukses** (Rust: fmt, clippy `-D warnings`, `cargo test`; Frontend: `types:check`, `check`, `build`) | #017 |
 
 ## Daftar proses per modul
 Satu baris per proses. Centang `✓` berarti fungsi testnya ada dan lulus; dijaga oleh `cargo test --test matriks_uji`.
