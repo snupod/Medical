@@ -1,0 +1,37 @@
+[package]
+name = "medisarva-v2"
+version = "0.1.0-alpha.1"
+edition = "2024"
+rust-version = "1.99"
+publish = false
+
+# Keep `app` as the library name when renaming the package.
+[lib]
+name = "app"
+
+[lints.rust]
+dead_code = "deny"
+
+[lints.clippy]
+too_many_lines = "warn"
+
+[dependencies]
+async-trait = "0.1.92"
+# Penerjemah base64 untuk arsip PDF persetujuan pasien (sudah dipakai framework, versi sama).
+base64 = "0.22"
+jiff = "1.1.0"
+laravel-rust = { version = "0.3", features = ["database-mysql", "redis"] }
+mimalloc = "0.1"
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1"
+tracing = "0.1.44"
+tracing-subscriber = { version = "0.3.23", default-features = false, features = ["registry"] }
+
+[dev-dependencies]
+
+# Line tables keep panic and backtrace locations while making builds faster and binaries smaller.
+[profile.dev]
+debug = "line-tables-only"
+
+[profile.dev.package."*"]
+debug = false
