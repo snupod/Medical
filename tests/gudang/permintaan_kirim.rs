@@ -18,7 +18,8 @@ async fn alur_gudang_permintaan_kirim(app: Application) -> laravel::Result<()> {
     dukungan::pengaturan_web(true).await?;
     dukungan::daftar_barang("Paracetamol", "OBT-0001").await?;
 
-    let kode_dinamis = format!("KKA-{}-00001", jiff::Timestamp::now().strftime("%Y%m%d"));
+    let hari = app::kernel::waktu::tanggal(app::adaptor::waktu::sekarang()).expect("tanggal sah");
+    let kode_dinamis = format!("KKA-{}-00001", hari.to_string().replace('-', ""));
     app.post("/gudang/permintaan-barang")
         .acting_as(&pengguna)
         .from("/gudang/permintaan-barang")
