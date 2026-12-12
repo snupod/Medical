@@ -94,7 +94,7 @@ async fn sukses_master_data_medis_kode_unik(app: Application) -> laravel::Result
         .await
         .assert_invalid(&["kode"]);
 
-    let id: i64 = laravel::db::query!("SELECT id FROM icd10 WHERE kode = 'A00'")
+    let id: i64 = laravel::db::query!("SELECT id FROM icd10s WHERE kode = 'A00'")
         .scalar()
         .await?
         .expect("icd10 ada");

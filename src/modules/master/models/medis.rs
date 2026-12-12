@@ -5,7 +5,7 @@ use laravel::model::model;
 use laravel::time::Timestamp;
 
 /// Master ICD-10: diagnosa beserta penanda perlu rujuknya.
-#[model]
+#[model(table = "icd10s")]
 pub struct Icd10 {
     pub id: i64,
     pub kode: String,
@@ -17,7 +17,7 @@ pub struct Icd10 {
 }
 
 /// Master ICD-9-CM: tindakan.
-#[model]
+#[model(table = "icd9s")]
 pub struct Icd9 {
     pub id: i64,
     pub kode: String,

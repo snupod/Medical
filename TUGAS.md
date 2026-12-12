@@ -1,7 +1,7 @@
 # Daftar Tugas medisarva-v2
 
 Berkas ini adalah sumber kebenaran kemajuan proyek. Diperbarui setiap status berubah.
-Terakhir diperbarui: 2026-12-13 (catatan #018; UI pilot fondasi+auth+dashboard+datamaster selesai ditulis, dwibahasa penuh termasuk pesan backend pilot, siap uji pemilik — rilis `0.2.0-alpha.1`).
+Terakhir diperbarui: 2026-12-13 (catatan #018; UI pilot fondasi+auth+dashboard+datamaster selesai ditulis, dwibahasa penuh termasuk pesan backend pilot, siap uji pemilik — rilis `0.2.0-alpha.2`; CI alpha.1 gagal 1 test nama tabel ICD, diperbaiki).
 
 ## Status baku
 | Status | Arti |
