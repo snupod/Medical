@@ -6,7 +6,7 @@ use laravel::auth::Authenticate;
 use laravel::inertia::{self, Page, Props, props};
 use laravel::prelude::*;
 use laravel::routing::{Params, Router};
-use laravel::validation::{Valid, invalid};
+use laravel::validation::{ValidRequest, invalid};
 
 use crate::modules::akses::{User, can};
 
@@ -56,7 +56,9 @@ pub async fn daftar(request: Request) -> laravel::Result<Page> {
 }
 
 /// Tambah poli; kode yang sudah ada ditolak (unik).
-pub async fn simpan(_pengguna: Authenticated<User>, Valid(masukan): Valid<Masukan>) -> laravel::Result<Redirect> {
+pub async fn simpan(_pengguna: Authenticated<User>, masukan: ValidRequest<Masukan>) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     laravel::model::create!(Poli {
         nama: masukan.nama.clone(),
         kode: masukan.kode.clone(),
@@ -64,16 +66,21 @@ pub async fn simpan(_pengguna: Authenticated<User>, Valid(masukan): Valid<Masuka
     })
     .await?;
 
-    Ok(Redirect::back().with("success", "Poli berhasil ditambahkan"))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Poli berhasil ditambahkan", "Poli added successfully"),
+    ))
 }
 
 /// Ubah poli; kode tetap unik kecuali miliknya sendiri.
 pub async fn ubah(
     _pengguna: Authenticated<User>,
     Params(id): Params<i64>,
-    Valid(masukan): Valid<Masukan>,
+    masukan: ValidRequest<Masukan>,
 ) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
     let mut baris = Poli::find(id).await?.ok_or_else(|| laravel::abort(404))?;
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
 
     let ganda = Poli::query()
         .filter(Poli::kode.eq(&masukan.kode))
@@ -82,7 +89,7 @@ pub async fn ubah(
         .await?
         .is_some();
     if ganda {
-        invalid!(kode => "Kode Poli sudah dipakai.");
+        invalid!(kode => bahasa.pilih("Kode Poli sudah dipakai.", "This poli code is already in use."));
     }
 
     baris
@@ -93,18 +100,29 @@ pub async fn ubah(
         })
         .await?;
 
-    Ok(Redirect::back().with("success", "Poli berhasil diubah"))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Poli berhasil diubah", "Poli updated successfully"),
+    ))
 }
 
 /// Hapus poli.
-pub async fn hapus(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn hapus(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     Poli::find(id)
         .await?
         .ok_or_else(|| laravel::abort(404))?
         .delete()
         .await?;
 
-    Ok(Redirect::back().with("success", "Poli berhasil dihapus"))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Poli berhasil dihapus", "Poli deleted successfully"),
+    ))
 }
 
 /// Rute `/datamaster/medis/poli`, dijaga autentikasi dan izin `master_data.view`.

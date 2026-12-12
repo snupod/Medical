@@ -2,12 +2,13 @@
 //! dengan `routes/api.php` aplikasi lama (`/api/web-settings/*`), dijaga test.
 
 use laravel::auth::Authenticate;
+use laravel::inertia::{self, Page, props};
 use laravel::prelude::*;
 use laravel::routing::Router;
-use laravel::validation::Valid;
+use laravel::validation::ValidRequest;
 use serde_json::json;
 
-use crate::modules::akses::User;
+use crate::modules::akses::{User, can};
 
 use super::WebSetting;
 use super::actions::{self, Bpjs, GudangUtama, Identitas, Sehat};
@@ -27,18 +28,20 @@ pub struct Alih {
 /// `pengaturan_gambar_profil` pada permintaan yang sama.
 pub async fn perbarui_identitas(
     pengguna: Authenticated<User>,
-    Valid(input): Valid<Identitas>,
+    input: ValidRequest<Identitas>,
 ) -> laravel::Result<Json<serde_json::Value>> {
+    let (input, request) = input.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     let mut pengaturan = actions::simpan_identitas(pengguna.id, &input).await?;
 
     if let Some(berkas) = &input.profile_image {
-        let nama = actions::simpan_gambar_profil(pengguna.id, berkas).await?;
+        let nama = actions::simpan_gambar_profil(pengguna.id, berkas, bahasa).await?;
         pengaturan.profile_image = Some(nama);
     }
 
     Ok(Json(json!({
         "success": true,
-        "message": "Pengaturan berhasil diperbarui!",
+        "message": bahasa.pilih("Pengaturan berhasil diperbarui!", "Settings updated successfully!"),
         "data": prop_identitas(&pengaturan),
     })))
 }
@@ -46,13 +49,15 @@ pub async fn perbarui_identitas(
 /// Alihkan tombol layanan luar.
 pub async fn alihkan(
     pengguna: Authenticated<User>,
-    Valid(input): Valid<Alih>,
+    input: ValidRequest<Alih>,
 ) -> laravel::Result<Json<serde_json::Value>> {
-    let keadaan = actions::alihkan_toggle(pengguna.id, &input.toggle_type, input.value).await?;
+    let (input, request) = input.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
+    let keadaan = actions::alihkan_toggle(pengguna.id, &input.toggle_type, input.value, bahasa).await?;
 
     Ok(Json(json!({
         "success": true,
-        "message": "Pengaturan berhasil diperbarui!",
+        "message": bahasa.pilih("Pengaturan berhasil diperbarui!", "Settings updated successfully!"),
         "data": keadaan,
     })))
 }
@@ -128,13 +133,15 @@ pub async fn kredensial(pengguna: Authenticated<User>) -> laravel::Result<Json<s
 /// Simpan kredensial BPJS.
 pub async fn simpan_bpjs(
     pengguna: Authenticated<User>,
-    Valid(input): Valid<Bpjs>,
+    input: ValidRequest<Bpjs>,
 ) -> laravel::Result<Json<serde_json::Value>> {
+    let (input, request) = input.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     let tersimpan = actions::simpan_bpjs(pengguna.id, &input).await?;
 
     Ok(Json(json!({
         "success": true,
-        "message": "Setting BPJS berhasil diperbarui.",
+        "message": bahasa.pilih("Setting BPJS berhasil diperbarui.", "BPJS settings updated successfully."),
         "data": { "id": tersimpan.id },
     })))
 }
@@ -142,13 +149,15 @@ pub async fn simpan_bpjs(
 /// Simpan kredensial Satu Sehat.
 pub async fn simpan_sehat(
     pengguna: Authenticated<User>,
-    Valid(input): Valid<Sehat>,
+    input: ValidRequest<Sehat>,
 ) -> laravel::Result<Json<serde_json::Value>> {
+    let (input, request) = input.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     let tersimpan = actions::simpan_sehat(pengguna.id, &input).await?;
 
     Ok(Json(json!({
         "success": true,
-        "message": "Setting Satu Sehat berhasil diperbarui.",
+        "message": bahasa.pilih("Setting Satu Sehat berhasil diperbarui.", "Satu Sehat settings updated successfully."),
         "data": { "id": tersimpan.id },
     })))
 }
@@ -156,29 +165,46 @@ pub async fn simpan_sehat(
 /// Pilih database eksternal gudang utama yang aktif.
 pub async fn pilih_gudang(
     pengguna: Authenticated<User>,
-    Valid(input): Valid<GudangUtama>,
+    input: ValidRequest<GudangUtama>,
 ) -> laravel::Result<Json<serde_json::Value>> {
+    let (input, request) = input.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     actions::pilih_gudang_utama(pengguna.id, &input.gudang_utama_id).await?;
 
     Ok(Json(json!({
         "success": true,
-        "message": "Gudang utama berhasil dipilih.",
+        "message": bahasa.pilih("Gudang utama berhasil dipilih.", "Main warehouse selected successfully."),
     })))
 }
 
 /// Matikan seluruh database eksternal gudang utama.
-pub async fn atur_ulang_gudang(pengguna: Authenticated<User>) -> laravel::Result<Json<serde_json::Value>> {
+pub async fn atur_ulang_gudang(
+    pengguna: Authenticated<User>,
+    request: Request,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     actions::atur_ulang_gudang_utama(pengguna.id).await?;
 
     Ok(Json(json!({
         "success": true,
-        "message": "Reset gudang utama berhasil.",
+        "message": bahasa.pilih("Reset gudang utama berhasil.", "Main warehouse reset successfully."),
     })))
+}
+
+/// Halaman pengaturan; dijaga autentikasi dan izin `settings.view`.
+pub async fn halaman(_pengguna: Authenticated<User>) -> Page {
+    inertia::render("pengaturan/index", props! {})
 }
 
 /// Rute `/api/web-settings/*` milik modul ini; didaftarkan pada grup `web` (sesi + CSRF)
 /// seperti `statefulApi` aplikasi lama (revisi R-03).
 pub fn routes(route: &mut Router) {
+    // Halaman pengaturan UI baru (#018); datanya dibaca dari endpoint JSON di bawah.
+    route
+        .get("/pengaturan", halaman)
+        .middleware(Authenticate)
+        .middleware(can("settings.view".to_owned()));
+
     route
         .prefix("/api/web-settings")
         .middleware(Authenticate)

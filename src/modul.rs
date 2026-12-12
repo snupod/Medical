@@ -216,6 +216,10 @@ pub const DAFTAR: &[Modul] = &[
                 id: "master_poli",
                 nama: "Kelola poli layanan medis berpaginasi",
             },
+            Proses {
+                id: "master_data_medis",
+                nama: "Kelola data medis datamaster: daftar, tambah, ubah, hapus",
+            },
         ],
     },
     Modul {

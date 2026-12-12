@@ -16,15 +16,9 @@ use laravel::inertia::{self, Inertia, Page, props};
 use laravel::prelude::*;
 use laravel::rate_limit::{self, Limit};
 use laravel::routing::{Params, Router};
-use laravel::validation::{Valid, ValidRequest, invalid};
+use laravel::validation::{ValidRequest, invalid};
 
 use super::User;
-
-/// Pesan kredensial salah, sama seperti `auth.failed` aplikasi lama.
-const KREDENSIAL_SALAH: &str = "These credentials do not match our records.";
-
-/// Pesan sandi konfirmasi salah, sama seperti `auth.password` aplikasi lama.
-const SANDI_KONFIRMASI_SALAH: &str = "The provided password is incorrect.";
 
 /// Batas percobaan gagal login per menit.
 const BATAS_LOGIN: u32 = 5;
@@ -67,7 +61,11 @@ pub async fn login(auth: Auth<User>, masuk: ValidRequest<Masuk>) -> laravel::Res
     let Some(pengguna) = pengguna else {
         rate_limit::hit(&kunci, batas).await?;
 
-        invalid!(login => KREDENSIAL_SALAH);
+        let bahasa = crate::adaptor::bahasa::dari_request(&request);
+        invalid!(login => bahasa.pilih(
+            "Kredensial ini tidak cocok dengan catatan kami.",
+            "These credentials do not match our records."
+        ));
     };
 
     auth.login(&pengguna).remember(form.remember).await?;
@@ -106,11 +104,19 @@ pub async fn tampilkan_lupa_sandi(session: Session) -> Page {
 /// Kirim tautan atur ulang sandi. Hasilnya netral, meskipun email tidak terdaftar.
 pub async fn kirim_tautan_sandi(
     passwords: Passwords<User>,
-    Valid(form): Valid<EmailAturUlang>,
+    form: ValidRequest<EmailAturUlang>,
 ) -> laravel::Result<Redirect> {
+    let (form, request) = form.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     passwords.send_reset_link(&form.email).await?;
 
-    Ok(Redirect::back().with("status", "Tautan pengaturan ulang akan dikirim jika akun tersebut ada."))
+    Ok(Redirect::back().with(
+        "status",
+        bahasa.pilih(
+            "Tautan pengaturan ulang akan dikirim jika akun tersebut ada.",
+            "A password reset link will be sent if that account exists.",
+        ),
+    ))
 }
 
 /// Isi query halaman atur ulang sandi: alamat email dari tautan.
@@ -142,11 +148,16 @@ pub struct AturUlangSandi {
 /// Simpan sandi baru dari tautan atur ulang.
 pub async fn atur_ulang_sandi(
     passwords: Passwords<User>,
-    Valid(form): Valid<AturUlangSandi>,
+    form: ValidRequest<AturUlangSandi>,
 ) -> laravel::Result<Redirect> {
+    let (form, request) = form.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     passwords.reset(&form.email, &form.token, &form.password).await?;
 
-    Ok(redirect!(tampilkan_login).with("status", "Your password has been reset."))
+    Ok(redirect!(tampilkan_login).with(
+        "status",
+        bahasa.pilih("Sandi Anda berhasil diatur ulang.", "Your password has been reset."),
+    ))
 }
 
 /// Halaman konfirmasi sandi untuk aksi yang sensitif.
@@ -167,10 +178,12 @@ pub struct SandiKonfirmasi {
 pub async fn konfirmasi_sandi(
     _pengguna: Authenticated<User>,
     auth: Auth<User>,
-    Valid(form): Valid<SandiKonfirmasi>,
+    form: ValidRequest<SandiKonfirmasi>,
 ) -> laravel::Result<Redirect> {
+    let (form, request) = form.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     if !auth.check_password(&form.password).await? {
-        invalid!(password => SANDI_KONFIRMASI_SALAH);
+        invalid!(password => bahasa.pilih("Sandi yang diberikan salah.", "The provided password is incorrect."));
     }
 
     Ok(Redirect::intended(show, ()))
@@ -190,23 +203,32 @@ pub async fn tampilkan_verifikasi(pengguna: Authenticated<User>) -> Response {
 pub async fn kirim_ulang_verifikasi(
     pengguna: Authenticated<User>,
     verification: EmailVerification<User>,
+    request: Request,
 ) -> laravel::Result<Redirect> {
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     if pengguna.0.has_verified_email() {
         return Ok(redirect!(show));
     }
 
     verification.send_link(&pengguna).await?;
 
-    Ok(Redirect::back().with("status", "verification-link-sent"))
+    Ok(Redirect::back().with(
+        "status",
+        bahasa.pilih("Tautan verifikasi telah dikirim ulang.", "Verification link sent."),
+    ))
 }
 
 /// Terima tautan verifikasi yang diklik: tandai email terverifikasi dan lanjut ke halaman
 /// yang dimaksud.
 #[laravel::auth::page(verify_email)]
-pub async fn verifikasi(verification: EmailVerification<User>) -> laravel::Result<Redirect> {
+pub async fn verifikasi(verification: EmailVerification<User>, request: Request) -> laravel::Result<Redirect> {
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     verification.verify().await?;
 
-    Ok(Redirect::intended(show, ()).with("status", "Email Anda sudah terverifikasi."))
+    Ok(Redirect::intended(show, ()).with(
+        "status",
+        bahasa.pilih("Email Anda sudah terverifikasi.", "Your email has been verified."),
+    ))
 }
 
 /// Halaman dasbor setelah login; penanda `home` sampai halaman dasbor sungguhan ada.
@@ -215,10 +237,125 @@ pub async fn show(_pengguna: Authenticated<User>) -> Page {
     inertia::render("dashboard", props! {})
 }
 
+/// Halaman profil pengguna yang sedang masuk; datanya dari akun dan izinnya sendiri.
+pub async fn profil(pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    let izin = super::izin_pengguna(pengguna.0.id).await?;
+    let mut kategori = std::collections::BTreeSet::new();
+    for izin_item in izin.daftar() {
+        kategori.insert(izin_item.split('.').next().unwrap_or(izin_item));
+    }
+
+    Ok(inertia::render(
+        "profile",
+        props! {
+            name => &pengguna.0.name,
+            email => &pengguna.0.email,
+            username => pengguna.0.username.clone(),
+            roles => izin.peran().to_vec(),
+            jumlahIzin => izin.daftar().count(),
+            jumlahKategori => kategori.len(),
+            emailTerverifikasi => pengguna.0.email_verified_at.is_some(),
+            bergabung => pengguna.0.created_at.to_string(),
+        },
+    ))
+}
+
+/// Halaman depan `/`: tamu langsung melihat halaman login; yang sudah masuk diarahkan ke dasbor.
+pub async fn beranda(auth: Auth<User>, session: Session) -> laravel::Result<Response> {
+    if auth.user().await?.is_some() {
+        return Ok(redirect!(show).into_response());
+    }
+
+    let status: Option<String> = session.get("status");
+
+    Ok(inertia::render("auth/login", props! { status, canResetPassword => true }).into_response())
+}
+
+/// Halaman notifikasi pengguna; datanya menyusul dari sistem notifikasi backend.
+pub async fn notifikasi(_pengguna: Authenticated<User>) -> Page {
+    inertia::render("notifications", props! {})
+}
+
+/// Masukan perubahan profil sendiri pada halaman pengaturan akun.
+#[laravel::input]
+#[validate(anyone)]
+pub struct ProfilMasukan {
+    #[validate(required, max_length(255))]
+    pub name: String,
+    #[validate(required, email)]
+    pub email: String,
+    #[validate(max_length(255))]
+    pub username: Option<String>,
+}
+
+/// Simpan nama, email, dan nama pengguna sendiri; bentrok unik ditolak pada fieldnya.
+pub async fn perbarui_profil(
+    mut pengguna: Authenticated<User>,
+    form: ValidRequest<ProfilMasukan>,
+) -> laravel::Result<Redirect> {
+    let (form, request) = form.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
+    let email_ganda = User::query()
+        .filter(User::email.eq(&form.email))
+        .filter(User::id.ne(pengguna.0.id))
+        .first()
+        .await?
+        .is_some();
+    if email_ganda {
+        invalid!(email => bahasa.pilih("Email sudah dipakai akun lain.", "This email is already used by another account."));
+    }
+
+    if let Some(username) = &form.username
+        && !username.is_empty()
+    {
+        let nama_ganda = User::query()
+            .filter(User::username.eq(username))
+            .filter(User::id.ne(pengguna.0.id))
+            .first()
+            .await?
+            .is_some();
+        if nama_ganda {
+            invalid!(username => bahasa.pilih("Nama pengguna sudah dipakai akun lain.", "This username is already used by another account."));
+        }
+    }
+
+    pengguna
+        .0
+        .update_values(laravel::db::values! {
+            name: form.name.clone(),
+            email: form.email.clone(),
+            username: form.username.clone().filter(|u| !u.is_empty()),
+        })
+        .await?;
+
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Profil berhasil diperbarui.", "Profile updated successfully."),
+    ))
+}
+
+/// Halaman pengaturan akun: profil, preferensi, tampilan.
+pub async fn pengaturan_akun(pengguna: Authenticated<User>) -> Page {
+    inertia::render(
+        "settings",
+        props! {
+            name => &pengguna.0.name,
+            email => &pengguna.0.email,
+            username => pengguna.0.username.clone(),
+        },
+    )
+}
+
 /// Rute autentikasi modul `akses`, dengan nama dan path yang sama seperti aplikasi lama.
 pub fn routes(route: &mut Router) {
+    route.get("/", beranda);
+    route.get("/notifikasi", notifikasi);
+
     // Halaman dasbor sementara, tujuan `Redirect::intended` dan penanda `home`.
     route.get("/dashboard", show);
+    route.get("/profil", profil);
+    route.get("/pengaturan-akun", pengaturan_akun);
+    route.post("/profil", perbarui_profil);
 
     route.middleware(RedirectIfAuthenticated).group(|route| {
         route.get("/login", tampilkan_login);

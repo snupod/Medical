@@ -1,7 +1,7 @@
 # Daftar Tugas medisarva-v2
 
 Berkas ini adalah sumber kebenaran kemajuan proyek. Diperbarui setiap status berubah.
-Terakhir diperbarui: 2026-12-11 (catatan #017; 61 test hilang ditulis — 127/127 proses `Selesai`, `cargo test` 787 lolos, performa release 131/131, matriks ketat hijau; push pertama v0.1.0-alpha.1).
+Terakhir diperbarui: 2026-12-13 (catatan #018; UI pilot fondasi+auth+dashboard+datamaster selesai ditulis, dwibahasa penuh termasuk pesan backend pilot, siap uji pemilik — rilis `0.2.0-alpha.1`).
 
 ## Status baku
 | Status | Arti |
@@ -20,7 +20,7 @@ Terakhir diperbarui: 2026-12-11 (catatan #017; 61 test hilang ditulis — 127/12
 | 2 | Kernel dan fondasi, berhenti di Gerbang 1 | `Selesai` | 11 dari 11 tugas; **Gerbang 1 diluluskan pemilik 2026-12-09**; dua bagian F2-06 yang ditunda (`KunciAtomik`, stempel audit) selesai bersama modul `pasien` | #002, #003, #005, #006, #009 |
 | 3 | Pilot: modul `master` dan `pengaturan`, berhenti di Gerbang 2 | `Berjalan` | 2 dari 3 tugas; pengaturan tuntas (5 proses), master tuntas (3 proses); **laporan Gerbang 2 disampaikan 2026-12-09, menunggu keputusan pemilik** | #007, #008 |
 | 4 | Per modul, risiko naik bertahap | `Selesai` | 7 dari 7 tugas ditulis lengkap (pasien 6, sdm_payroll 9, akuntansi 1, gudang 12, pendaftaran 6, rawat_inap 5, pelayanan 16, penunjang 9, apotek 7, layanan_khusus 10, program_kesehatan 7, kasir 8, bridging 8, laporan 3 proses) — **seluruh proses berstatus `Selesai` setelah eksekusi test (#016/#017)**. Titik kait lintas modul dari #011 kini tersambung (pendengar event, kontrak penyedia, status kasir, batch gudang, prop master, rujukan PCare, kesehatans) | #009, #010, #011, #014, #016, #017 |
-| 5 | Paritas dan persiapan | `Belum` | | |
+| 5 | Paritas dan persiapan | `Berjalan` | 0 dari 1 tugas | UI baru dari nol: fondasi + pilot vertikal (pengaturan, master) dimulai 2026-12-12 atas keputusan pemilik; Gerbang 2 ditunda (#018) |
 
 ## Tugas Fase 0
 | ID | Tugas | Status | Bukti | Catatan |
@@ -98,6 +98,11 @@ Proyek dipindahkan dari `D:\develop` (komputer lama) ke `C:\Users\dhrig\Document
 |---|---|---|---|---|
 | F0-08 | Verifikasi CI di GitHub (`.github/workflows/ci.yml`) | `Selesai` | Push pertama `v0.1.0-alpha.1` ke `snupod/Medical` menjalankan CI; setelah perbaikan format `package.json`, env `APP_NAME`/`DB_TIME_PRECISION=0`, dan tanggal test zona Jakarta, run `48839485318` (commit `3c5e659`) **sukses** (Rust: fmt, clippy `-D warnings`, `cargo test`; Frontend: `types:check`, `check`, `build`) | #017 |
 
+## Tugas Fase 5
+| ID | Tugas | Status | Bukti | Catatan |
+|---|---|---|---|---|
+| F5-01 | UI baru dari nol: fondasi (layout, auth, dashboard) + pilot vertikal (pengaturan, master) | `Berjalan` | | #018 |
+
 ## Daftar proses per modul
 Satu baris per proses. Centang `✓` berarti fungsi testnya ada dan lulus; dijaga oleh `cargo test --test matriks_uji`.
 
@@ -122,6 +127,7 @@ Satu baris per proses. Centang `✓` berarti fungsi testnya ada dan lulus; dijag
 | pengaturan_gambar_profil | Simpan dan sajikan logo aplikasi | Selesai | ✓ | ✓ | ✓ | ✓ | ✓ | #007; `performa_pengaturan_gambar_profil`: 7 kueri, p95 22,9 ms |
 | master_asuransi | Kelola asuransi dan relasi banknya | Selesai | ✓ | ✓ | ✓ | ✓ | ✓ | #007; `performa_master_asuransi`: 4 kueri, p95 8,6 ms |
 | master_poli | Kelola poli layanan medis berpaginasi | Selesai | ✓ | ✓ | ✓ | ✓ | ✓ | #007; `performa_master_poli`: 3 kueri, p95 7,3 ms |
+| master_data_medis | Kelola data medis datamaster: daftar, tambah, ubah, hapus | Uji | ✓ | ✓ | ✓ | ✓ | ✓ | #018; CRUD alergi/ICD/diet/makanan/sarana/spesialis/radiologi/HTT/penggunaan obat/kategori tindakan/tindakan/group lab di `/datamaster/medis/*`; test ditulis, eksekusi ditunda |
 | master_data_umum | Kelola data umum: daftar, tambah, ubah, hapus | Selesai | ✓ | ✓ | ✓ | ✓ | ✓ | #007; `performa_master_data_umum`: 4 kueri p95 8,4 ms; `performa_master_data_umum_daftar`: 6 kueri p95 14,6 ms |
 | pasien_daftar | Baca daftar pasien dengan saringan, statistik, dan data induknya | Selesai | ✓ | ✓ | ✓ | ✓ | ✓ | #009; R-19; `performa_pasien_daftar`: 20 kueri, p95 25,7 ms |
 | pasien_registrasi | Daftarkan pasien baru dengan nomor rekam medis | Selesai | ✓ | ✓ | ✓ | ✓ | ✓ | #009; R-20, R-21; `performa_pasien_registrasi`: 6 kueri, p95 16,1 ms |

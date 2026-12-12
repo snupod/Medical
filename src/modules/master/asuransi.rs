@@ -6,7 +6,7 @@ use laravel::db::values;
 use laravel::inertia::{self, Page, Props, props};
 use laravel::prelude::*;
 use laravel::routing::{Params, Router};
-use laravel::validation::{Valid, invalid};
+use laravel::validation::{ValidRequest, invalid};
 use serde::Serialize;
 
 use crate::modules::akses::{User, can};
@@ -55,9 +55,11 @@ pub struct Masukan {
 }
 
 /// Tanggal teks menjadi tanggal; kesalahan bentuknya menjadi pesan galat validasi.
-fn tanggal(teks: &str) -> Result<jiff::civil::Date, String> {
-    teks.parse::<jiff::civil::Date>()
-        .map_err(|_| format!("`{teks}` bukan tanggal."))
+fn tanggal(teks: &str, bahasa: crate::kernel::bahasa::Bahasa) -> Result<jiff::civil::Date, String> {
+    teks.parse::<jiff::civil::Date>().map_err(|_| match bahasa {
+        crate::kernel::bahasa::Bahasa::Id => format!("`{teks}` bukan tanggal."),
+        crate::kernel::bahasa::Bahasa::En => format!("`{teks}` is not a valid date."),
+    })
 }
 
 /// Daftar asuransi beserta banknya, dan daftar bank untuk pemilihannya; dua kueri.
@@ -96,12 +98,14 @@ pub async fn daftar() -> laravel::Result<Page> {
 }
 
 /// Tambah asuransi; nama yang sudah ada ditolak.
-pub async fn simpan(_pengguna: Authenticated<User>, Valid(masukan): Valid<Masukan>) -> laravel::Result<Redirect> {
-    let mulai = match tanggal(&masukan.tanggal_mulai) {
+pub async fn simpan(_pengguna: Authenticated<User>, masukan: ValidRequest<Masukan>) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
+    let mulai = match tanggal(&masukan.tanggal_mulai, bahasa) {
         Ok(t) => t,
         Err(pesan) => invalid!(tanggal_mulai => pesan),
     };
-    let akhir = match tanggal(&masukan.tanggal_akhir) {
+    let akhir = match tanggal(&masukan.tanggal_akhir, bahasa) {
         Ok(t) => t,
         Err(pesan) => invalid!(tanggal_akhir => pesan),
     };
@@ -113,7 +117,7 @@ pub async fn simpan(_pengguna: Authenticated<User>, Valid(masukan): Valid<Masuka
         .await?
         .is_some()
     {
-        invalid!(nama => "Data Asuransi sudah ada.");
+        invalid!(nama => bahasa.pilih("Data Asuransi sudah ada.", "This Insurance data already exists."));
     }
 
     laravel::model::create!(Asuransi {
@@ -136,22 +140,30 @@ pub async fn simpan(_pengguna: Authenticated<User>, Valid(masukan): Valid<Masuka
     })
     .await?;
 
-    Ok(Redirect::back().with("success", "Data Asuransi berhasil ditambahkan"))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih(
+            "Data Asuransi berhasil ditambahkan",
+            "Insurance data added successfully",
+        ),
+    ))
 }
 
 /// Ubah asuransi; seperti aplikasi lama, keunikan nama tidak diperiksa ulang di sini.
 pub async fn ubah(
     _pengguna: Authenticated<User>,
     Params(id): Params<i64>,
-    Valid(masukan): Valid<Masukan>,
+    masukan: ValidRequest<Masukan>,
 ) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     let mut baris = Asuransi::find(id).await?.ok_or_else(|| laravel::abort(404))?;
 
-    let mulai = match tanggal(&masukan.tanggal_mulai) {
+    let mulai = match tanggal(&masukan.tanggal_mulai, bahasa) {
         Ok(t) => t,
         Err(pesan) => invalid!(tanggal_mulai => pesan),
     };
-    let akhir = match tanggal(&masukan.tanggal_akhir) {
+    let akhir = match tanggal(&masukan.tanggal_akhir, bahasa) {
         Ok(t) => t,
         Err(pesan) => invalid!(tanggal_akhir => pesan),
     };
@@ -177,18 +189,29 @@ pub async fn ubah(
         })
         .await?;
 
-    Ok(Redirect::back().with("success", "Data Asuransi berhasil diupdate"))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Data Asuransi berhasil diupdate", "Insurance data updated successfully"),
+    ))
 }
 
 /// Hapus asuransi.
-pub async fn hapus(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn hapus(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     Asuransi::find(id)
         .await?
         .ok_or_else(|| laravel::abort(404))?
         .delete()
         .await?;
 
-    Ok(Redirect::back().with("success", "Data Asuransi berhasil dihapus"))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Data Asuransi berhasil dihapus", "Insurance data deleted successfully"),
+    ))
 }
 
 /// Rute `/datamaster/umum/asuransi`, dijaga autentikasi dan izin `master_data.view`.

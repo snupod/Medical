@@ -1,3 +1,4 @@
+pub mod bahasa;
 pub mod galat;
 pub mod hasil;
 pub mod izin;

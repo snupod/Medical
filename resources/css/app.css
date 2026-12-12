@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @source '../js';
 
 @source not '../../src';
@@ -11,4 +13,68 @@
         'Instrument Sans', ui-sans-serif, system-ui, sans-serif, 'Apple Color Emoji', 'Segoe UI Emoji',
         'Segoe UI Symbol', 'Noto Color Emoji';
     --font-serif: 'Instrument Serif', ui-serif, Georgia, serif;
+    --color-brand: #0f766e;
+    --color-brand-dark: #115e59;
+}
+
+/* Aksen warna tema (panel Sesuaikan): menimpa variabel brand bawaan. */
+html[data-accent='emerald'] {
+    --color-brand: #059669;
+    --color-brand-dark: #047857;
+}
+
+html[data-accent='biru'] {
+    --color-brand: #2563eb;
+    --color-brand-dark: #1d4ed8;
+}
+
+html[data-accent='ungu'] {
+    --color-brand: #7c3aed;
+    --color-brand-dark: #6d28d9;
+}
+
+html[data-accent='rose'] {
+    --color-brand: #e11d48;
+    --color-brand-dark: #be123c;
+}
+
+html[data-accent='oranye'] {
+    --color-brand: #ea580c;
+    --color-brand-dark: #c2410c;
+}
+
+html[data-accent='slate'] {
+    --color-brand: #64748b;
+    --color-brand-dark: #475569;
+}
+
+/* Kepadatan: skala font root mengubah semua ukuran rem sekaligus. */
+html[data-density='ringkas'] {
+    font-size: 15px;
+}
+
+html[data-density='nyaman'] {
+    font-size: 16px;
+}
+
+html[data-density='luas'] {
+    font-size: 17.5px;
+}
+
+.dark {
+    color-scheme: dark;
+}
+
+/* Bar progres toast: menyusut habis dalam 5 detik lalu toast hilang. */
+@keyframes toast-countdown {
+    from {
+        width: 100%;
+    }
+    to {
+        width: 0%;
+    }
+}
+
+.toast-bar {
+    animation: toast-countdown 5s linear forwards;
 }

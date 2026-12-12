@@ -132,6 +132,50 @@ fn sidebar_terbuka(kondisi: Option<&str>) -> bool {
     kondisi.is_none_or(|isi| isi == "true")
 }
 
+/// Satu cookie pilihan tampilan yang hanya diterima bila termasuk daftarnya.
+fn cookie_pilihan(request: &Request, nama: &str, pilihan: &[&str], bawaan: &str) -> String {
+    request
+        .cookie(nama)
+        .filter(|isi| pilihan.contains(&isi.as_str()))
+        .unwrap_or_else(|| bawaan.to_owned())
+}
+
+/// Preferensi tampilan pengguna dari cookie (panel Sesuaikan), agar permanen
+/// dan terbaca server sejak render pertama — bukan hanya localStorage.
+fn prop_tampilan(request: &Request) -> serde_json::Value {
+    let aksen = cookie_pilihan(
+        request,
+        "aksen",
+        &["emerald", "biru", "ungu", "rose", "oranye", "slate", "teal"],
+        "emerald",
+    );
+    serde_json::json!({
+        "tema": cookie_pilihan(request, "tema", &["terang", "gelap", "sistem"], "terang"),
+        "aksen": if aksen == "teal" { "emerald" } else { &aksen },
+        "kepadatan": cookie_pilihan(request, "kepadatan", &["ringkas", "nyaman", "luas"], "nyaman"),
+        "tataLetak": cookie_pilihan(
+            request,
+            "tataLetak",
+            &["sidebar", "mini", "compact", "floating", "topnav", "hybrid"],
+            "sidebar",
+        ),
+        "kontainer": cookie_pilihan(request, "kontainer", &["penuh", "terbatas"], "penuh"),
+        "bahasa": cookie_pilihan(request, "bahasa", &["id", "en"], "id"),
+        "grup": request
+            .cookie("grup")
+            .map(|isi| {
+                isi.split('-')
+                    .filter(|token| {
+                        ["umum", "master", "dataumum", "navigasi", "datamaster", "dm-umum", "dm-medis", "dm-gudang", "dm-aplikasi"]
+                            .contains(token)
+                    })
+                    .collect::<Vec<_>>()
+                    .join("-")
+            })
+            .unwrap_or_default(),
+    })
+}
+
 impl inertia::Middleware for HandleInertiaRequests {
     async fn share(&self, request: &Request) -> laravel::Result<Props> {
         let pengguna: Option<User> = request.user().await?;
@@ -149,6 +193,7 @@ impl inertia::Middleware for HandleInertiaRequests {
             }),
             flash => prop_flash(session),
             sidebarOpen => sidebar_terbuka(request.cookie("sidebar_state").as_deref()),
+            tampilan => prop_tampilan(request),
         })
     }
 

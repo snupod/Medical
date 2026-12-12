@@ -61,7 +61,7 @@ macro_rules! data_umum_impl {
 /// Nama data umum: agama, kelamin, suku, bahasa, bangsa, bank, pekerjaan, pendidikan,
 /// pernikahan, penjamin, dan loket. `HALAMAN` dan `PROP` mengikuti halaman frontend lama.
 macro_rules! data_umum {
-    ($model:ident, $label:expr, $halaman:expr, $prop:expr) => {
+    ($model:ident, $label:expr, $label_en:expr, $halaman:expr, $prop:expr) => {
         #[model]
         pub struct $model {
             pub id: i64,
@@ -72,6 +72,7 @@ macro_rules! data_umum {
 
         impl DataUmum for $model {
             const LABEL: &'static str = $label;
+            const LABEL_EN: &'static str = $label_en;
             const HALAMAN: &'static str = $halaman;
             const PROP: &'static str = $prop;
 
@@ -80,25 +81,51 @@ macro_rules! data_umum {
     };
 }
 
-data_umum!(Agama, "Agama", "module/master/umum/agama/index", "agamas");
-data_umum!(Kelamin, "Kelamin", "module/master/umum/kelamin/index", "kelamins");
-data_umum!(Suku, "Suku", "module/master/umum/suku/index", "sukus");
-data_umum!(Bahasa, "Bahasa", "module/master/umum/bahasa/index", "bahasas");
-data_umum!(Bangsa, "Bangsa", "module/master/umum/bangsa/index", "bangsas");
-data_umum!(Bank, "Bank", "module/master/umum/bank/index", "banks");
+data_umum!(Agama, "Agama", "Religion", "module/master/umum/agama/index", "agamas");
+data_umum!(
+    Kelamin,
+    "Kelamin",
+    "Gender",
+    "module/master/umum/kelamin/index",
+    "kelamins"
+);
+data_umum!(Suku, "Suku", "Ethnicity", "module/master/umum/suku/index", "sukus");
+data_umum!(
+    Bahasa,
+    "Bahasa",
+    "Language",
+    "module/master/umum/bahasa/index",
+    "bahasas"
+);
+data_umum!(
+    Bangsa,
+    "Bangsa",
+    "Nationality",
+    "module/master/umum/bangsa/index",
+    "bangsas"
+);
+data_umum!(Bank, "Bank", "Bank", "module/master/umum/bank/index", "banks");
 data_umum!(
     Pekerjaan,
     "Pekerjaan",
+    "Occupation",
     "module/master/umum/pekerjaan/index",
     "pekerjaans"
 );
 data_umum!(
     Pernikahan,
     "Pernikahan",
+    "Marital Status",
     "module/master/umum/pernikahan/index",
     "pernikahans"
 );
-data_umum!(Penjamin, "Penjamin", "module/master/umum/penjamin/index", "penjamins");
+data_umum!(
+    Penjamin,
+    "Penjamin",
+    "Guarantor",
+    "module/master/umum/penjamin/index",
+    "penjamins"
+);
 
 /// Golongan darah: keunikan pada kombinasi `nama` + `rhesus`.
 #[model]

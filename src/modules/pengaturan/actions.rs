@@ -82,11 +82,20 @@ pub async fn keadaan_toggle(pengguna_id: i64) -> laravel::Result<KeadaanToggle> 
 
 /// Alihkan tombol layanan luar, lengkap dengan aturan ikutannya: menyalakan gudang utama
 /// memutus pemilihan database eksternal lain.
-pub async fn alihkan_toggle(pengguna_id: i64, kode: &str, nilai: bool) -> laravel::Result<KeadaanToggle> {
+pub async fn alihkan_toggle(
+    pengguna_id: i64,
+    kode: &str,
+    nilai: bool,
+    bahasa: crate::kernel::bahasa::Bahasa,
+) -> laravel::Result<KeadaanToggle> {
     periksa_izin(pengguna_id, "settings.update").await?;
 
     let Some(toggle) = Toggle::dari_kode(kode) else {
-        invalid!(toggle_type => format!("Tombol `{kode}` tidak dikenal."));
+        let pesan = match bahasa {
+            crate::kernel::bahasa::Bahasa::Id => format!("Tombol `{kode}` tidak dikenal."),
+            crate::kernel::bahasa::Bahasa::En => format!("Unknown toggle `{kode}`."),
+        };
+        invalid!(toggle_type => pesan);
     };
 
     // `update!` dan builder hanya menulis kolom yang berubah dari nilai model di memori, jadi
@@ -257,13 +266,17 @@ pub async fn atur_ulang_gudang_utama(pengguna_id: i64) -> laravel::Result<()> {
 
 /// Simpan gambar profil baru ke disk `setting` dan catat namanya di `web_settings`;
 /// gambar lama dihapus.
-pub async fn simpan_gambar_profil(pengguna_id: i64, berkas: &UploadedFile) -> laravel::Result<String> {
+pub async fn simpan_gambar_profil(
+    pengguna_id: i64,
+    berkas: &UploadedFile,
+    bahasa: crate::kernel::bahasa::Bahasa,
+) -> laravel::Result<String> {
     use laravel::storage;
 
     periksa_izin(pengguna_id, "settings.update").await?;
 
     let Some(ekstensi) = berkas.extension() else {
-        invalid!(profile_image => "Tipe berkas tidak dikenal.");
+        invalid!(profile_image => bahasa.pilih("Tipe berkas tidak dikenal.", "Unrecognized file type."));
     };
 
     let nama = format!("profil-{}.{ekstensi}", laravel::str::Ulid::new());

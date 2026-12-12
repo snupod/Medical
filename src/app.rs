@@ -19,12 +19,23 @@ pub fn configure() -> ApplicationBuilder {
             auth.session::<PenggunaLogin>();
         })
         .with_routing(|routing, _| {
-            routing.web(routes::web::routes).web(routes::api::routes).health("/up");
+            routing
+                .web(routes::web::routes)
+                .web(routes::api::routes)
+                .health("/health");
         })
         .with_middleware(|middleware, _| {
-            // Cookie `sidebar_state` ditulis dan dibaca JavaScript peramban, jadi tidak boleh
-            // terenkripsi; seperti `encryptCookies(except: ['sidebar_state'])` aplikasi lama.
-            middleware.replace(EncryptCookies::except(["sidebar_state"]));
+            // Cookie yang ditulis JavaScript peramban (state sidebar + preferensi tampilan
+            // di panel Sesuaikan) tidak boleh terenkripsi, agar terbaca server apa adanya;
+            // pola yang sama dengan `encryptCookies(except: ['sidebar_state'])` aplikasi lama.
+            middleware.replace(EncryptCookies::except([
+                "sidebar_state",
+                "tema",
+                "aksen",
+                "kepadatan",
+                "tataLetak",
+                "kontainer",
+            ]));
 
             middleware.web(|web| {
                 web.append(inertia::middleware(HandleInertiaRequests));

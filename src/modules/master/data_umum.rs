@@ -7,7 +7,7 @@ use laravel::db::values;
 use laravel::inertia::{self, Page, Props, props};
 use laravel::prelude::*;
 use laravel::routing::{Params, Router};
-use laravel::validation::{Valid, invalid};
+use laravel::validation::{ValidRequest, invalid};
 
 use crate::modules::akses::{User, can};
 
@@ -25,6 +25,7 @@ pub struct Baris {
 pub trait DataUmum {
     /// Nama layak untuk pesan flash, misalnya `Agama`.
     const LABEL: &'static str;
+    const LABEL_EN: &'static str;
     /// Nama komponen halaman Inertia, misalnya `module/master/umum/agama/index`.
     const HALAMAN: &'static str;
     /// Nama prop daftar yang dibaca halaman lama, misalnya `agamas`.
@@ -48,35 +49,60 @@ pub async fn daftar<D: DataUmum>() -> laravel::Result<Page> {
 /// dengan galat di field `nama`.
 pub async fn simpan<D: DataUmum>(
     _pengguna: Authenticated<User>,
-    Valid(masukan): Valid<NamaBaru>,
+    masukan: ValidRequest<NamaBaru>,
 ) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     let nama = domain::seragamkan(&masukan.nama);
 
     if D::terdapat(&nama).await? {
-        invalid!(nama => format!("Data {} sudah ada.", D::LABEL));
+        let pesan = match bahasa {
+            crate::kernel::bahasa::Bahasa::Id => format!("Data {} sudah ada.", D::LABEL),
+            crate::kernel::bahasa::Bahasa::En => format!("This {} already exists.", D::LABEL_EN),
+        };
+        invalid!(nama => pesan);
     }
 
     D::simpan(&nama).await?;
 
-    Ok(Redirect::back().with("success", format!("Data {} berhasil ditambahkan", D::LABEL)))
+    let pesan = match bahasa {
+        crate::kernel::bahasa::Bahasa::Id => format!("Data {} berhasil ditambahkan", D::LABEL),
+        crate::kernel::bahasa::Bahasa::En => format!("{} added successfully", D::LABEL_EN),
+    };
+    Ok(Redirect::back().with("success", pesan))
 }
 
 /// Ubah nama satu baris; seperti aplikasi lama, keunikan nama tidak diperiksa ulang di sini.
 pub async fn ubah<D: DataUmum>(
     _pengguna: Authenticated<User>,
     Params(id): Params<i64>,
-    Valid(masukan): Valid<NamaBaru>,
+    masukan: ValidRequest<NamaBaru>,
 ) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     D::ubah(id, &domain::seragamkan(&masukan.nama)).await?;
 
-    Ok(Redirect::back().with("success", format!("Data {} berhasil diupdate", D::LABEL)))
+    let pesan = match bahasa {
+        crate::kernel::bahasa::Bahasa::Id => format!("Data {} berhasil diupdate", D::LABEL),
+        crate::kernel::bahasa::Bahasa::En => format!("{} updated successfully", D::LABEL_EN),
+    };
+    Ok(Redirect::back().with("success", pesan))
 }
 
 /// Hapus satu baris.
-pub async fn hapus<D: DataUmum>(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn hapus<D: DataUmum>(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     D::hapus(id).await?;
 
-    Ok(Redirect::back().with("success", format!("Data {} berhasil dihapus", D::LABEL)))
+    let pesan = match bahasa {
+        crate::kernel::bahasa::Bahasa::Id => format!("Data {} berhasil dihapus", D::LABEL),
+        crate::kernel::bahasa::Bahasa::En => format!("{} deleted successfully", D::LABEL_EN),
+    };
+    Ok(Redirect::back().with("success", pesan))
 }
 
 /// Masukan nama data umum; field body-nya `nama`.
@@ -200,8 +226,10 @@ pub async fn daftar_goldar() -> laravel::Result<Page> {
 /// Tambah golongan darah; kombinasi nama dan rhesus yang sudah ada ditolak.
 pub async fn simpan_goldar(
     _pengguna: Authenticated<User>,
-    Valid(masukan): Valid<GolonganDarah>,
+    masukan: ValidRequest<GolonganDarah>,
 ) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     let (nama, rhesus) = (domain::seragamkan(&masukan.nama), masukan.rhesus.clone());
 
     if Goldar::query()
@@ -211,20 +239,25 @@ pub async fn simpan_goldar(
         .await?
         .is_some()
     {
-        invalid!(nama => "Kombinasi Golongan Darah dan Rhesus sudah ada.");
+        invalid!(nama => bahasa.pilih("Kombinasi Golongan Darah dan Rhesus sudah ada.", "This Blood Type and Rhesus combination already exists."));
     }
 
     laravel::model::create!(Goldar { nama, rhesus }).await?;
 
-    Ok(Redirect::back().with("success", "Golongan Darah berhasil ditambahkan"))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Golongan Darah berhasil ditambahkan", "Blood Type added successfully"),
+    ))
 }
 
 /// Ubah golongan darah; kombinasi milik baris lain ditolak.
 pub async fn ubah_goldar(
     _pengguna: Authenticated<User>,
     Params(id): Params<i64>,
-    Valid(masukan): Valid<GolonganDarah>,
+    masukan: ValidRequest<GolonganDarah>,
 ) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     let (nama, rhesus) = (domain::seragamkan(&masukan.nama), masukan.rhesus.clone());
 
     let mut baris = Goldar::find(id).await?.ok_or_else(|| laravel::abort(404))?;
@@ -237,23 +270,34 @@ pub async fn ubah_goldar(
         .is_some();
 
     if ganda {
-        invalid!(nama => "Kombinasi Golongan Darah dan Rhesus sudah ada.");
+        invalid!(nama => bahasa.pilih("Kombinasi Golongan Darah dan Rhesus sudah ada.", "This Blood Type and Rhesus combination already exists."));
     }
 
     baris.update_values(values! { nama: nama, rhesus: rhesus }).await?;
 
-    Ok(Redirect::back().with("success", "Golongan Darah berhasil diupdate"))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Golongan Darah berhasil diupdate", "Blood Type updated successfully"),
+    ))
 }
 
 /// Hapus golongan darah.
-pub async fn hapus_goldar(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn hapus_goldar(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     Goldar::find(id)
         .await?
         .ok_or_else(|| laravel::abort(404))?
         .delete()
         .await?;
 
-    Ok(Redirect::back().with("success", "Golongan Darah berhasil dihapus"))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Golongan Darah berhasil dihapus", "Blood Type deleted successfully"),
+    ))
 }
 
 /// Daftar pendidikan.
@@ -280,8 +324,10 @@ pub async fn daftar_pendidikan() -> laravel::Result<Page> {
 /// Tambah pendidikan; seperti aplikasi lama, keunikan tidak diperiksa.
 pub async fn simpan_pendidikan(
     _pengguna: Authenticated<User>,
-    Valid(masukan): Valid<PendidikanBaru>,
+    masukan: ValidRequest<PendidikanBaru>,
 ) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     laravel::model::create!(Pendidikan {
         nama: domain::seragamkan(&masukan.nama),
         singkatan: masukan.singkatan.clone(),
@@ -289,15 +335,20 @@ pub async fn simpan_pendidikan(
     })
     .await?;
 
-    Ok(Redirect::back().with("success", "Pendidikan berhasil ditambahkan."))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Pendidikan berhasil ditambahkan.", "Education added successfully."),
+    ))
 }
 
 /// Ubah pendidikan.
 pub async fn ubah_pendidikan(
     _pengguna: Authenticated<User>,
     Params(id): Params<i64>,
-    Valid(masukan): Valid<PendidikanBaru>,
+    masukan: ValidRequest<PendidikanBaru>,
 ) -> laravel::Result<Redirect> {
+    let (masukan, request) = masukan.into_parts();
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     let mut baris = Pendidikan::find(id).await?.ok_or_else(|| laravel::abort(404))?;
     baris
         .update_values(values! {
@@ -307,16 +358,27 @@ pub async fn ubah_pendidikan(
         })
         .await?;
 
-    Ok(Redirect::back().with("success", "Pendidikan berhasil diperbarui."))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Pendidikan berhasil diperbarui.", "Education updated successfully."),
+    ))
 }
 
 /// Hapus pendidikan.
-pub async fn hapus_pendidikan(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+pub async fn hapus_pendidikan(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+    request: Request,
+) -> laravel::Result<Redirect> {
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
     Pendidikan::find(id)
         .await?
         .ok_or_else(|| laravel::abort(404))?
         .delete()
         .await?;
 
-    Ok(Redirect::back().with("success", "Pendidikan berhasil dihapus."))
+    Ok(Redirect::back().with(
+        "success",
+        bahasa.pilih("Pendidikan berhasil dihapus.", "Education deleted successfully."),
+    ))
 }

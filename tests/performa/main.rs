@@ -974,6 +974,40 @@ async fn performa_master_poli(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+#[ignore]
+#[laravel::test]
+async fn performa_master_data_medis(app: Application) -> laravel::Result<()> {
+    let pengguna = pegawai_pengaturan("ukur-data-medis").await?;
+    let isi = json!({ "kode": "UKUR", "jenis_alergi": "Obat", "nama": "Alergi Ukur" });
+
+    let hitung = hitung_query::mulai();
+    app.post("/datamaster/medis/alergi")
+        .acting_as(&pengguna)
+        .json(isi.clone())
+        .await
+        .assert_redirect();
+    let jumlah = hitung.total();
+    eprintln!("kueri satu kali tambah alergi: {jumlah}");
+    assert_eq!(jumlah, 4, "periksa izin (2), cek duplikat (1), buat (1)");
+
+    let (app, pengguna) = (&app, &pengguna);
+    let mut n = 0;
+    periksa("tambah alergi", Anggaran::Tulis, move || {
+        n += 1;
+        let mut isi = isi.clone();
+        isi["kode"] = json!(format!("UKUR{n}"));
+        async move {
+            app.post("/datamaster/medis/alergi")
+                .acting_as(pengguna)
+                .json(isi)
+                .await
+                .assert_redirect();
+        }
+    })
+    .await;
+    Ok(())
+}
+
 // ---- Modul pasien ----
 
 /// Satu baris di setiap tabel data induk yang dipakai form pasien; id-nya seurutan: kelamin,

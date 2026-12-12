@@ -91,7 +91,7 @@ async fn sukses_akses_atur_ulang_sandi(app: Application) -> laravel::Result<()> 
 
     respons
         .assert_redirect_to(route!(tampilkan_login)?)
-        .assert_session_has("status", "Your password has been reset.");
+        .assert_session_has("status", "Sandi Anda berhasil diatur ulang.");
 
     // Sandi baru benar-benar dipakai untuk masuk.
     let masuk = app
@@ -167,7 +167,7 @@ async fn sukses_akses_verifikasi_email(app: Application) -> laravel::Result<()> 
         .acting_as(&pengguna)
         .await
         .assert_redirect()
-        .assert_session_has("status", "verification-link-sent");
+        .assert_session_has("status", "Tautan verifikasi telah dikirim ulang.");
 
     let tautan = surat.queued::<VerificationEmail>()[0].mailable().url.clone();
 
@@ -399,7 +399,7 @@ async fn alur_akses_verifikasi_email(app: Application) -> laravel::Result<()> {
         .acting_as(&pengguna)
         .await
         .assert_redirect()
-        .assert_session_has("status", "verification-link-sent");
+        .assert_session_has("status", "Tautan verifikasi telah dikirim ulang.");
 
     let tautan = surat.queued::<VerificationEmail>()[0].mailable().url.clone();
     app.get(&tautan)

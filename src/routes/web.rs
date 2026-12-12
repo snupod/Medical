@@ -55,9 +55,22 @@ pub fn routes(route: &mut Router) {
     // Laporan: antrean SIRS dan indikator hunian.
     laporan::routes(route);
 
+    // Alias `/up` untuk pemeriksa yang memakai path bawaan lama; yang bawaan framework
+    // (cek boot sungguhan) kini ada di `/health`.
+    route.get("/up", || async {
+        Response::new("<!DOCTYPE html><html lang=\"en\"><head><meta charset=\"utf-8\"><title>Application up</title></head><body></body></html>")
+    });
+
     // Menyegarkan cookie `XSRF-TOKEN` setelah sesi kedaluwarsa. Nama lamanya dipertahankan
     // karena frontend memanggilnya ketika menerima 419.
     route.get("/sanctum/csrf-cookie", || async { NoContent });
+
+    // Klien kompatibel-OpenAI yang salah menunjuk ke port aplikasi ini mem polling
+    // daftar model; jawab daftar kosong yang valid agar tidak membanjiri log 404.
+    // Aplikasi ini bukan server AI, jadi memang tidak ada model yang dilayani.
+    route.get("/v1/models", || async {
+        Json(serde_json::json!({ "object": "list", "data": [] }))
+    });
 
     route.fallback(async || laravel::abort_with(404, "Halaman tidak ditemukan."));
 }

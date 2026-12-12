@@ -34,6 +34,25 @@ async fn alur_akses_login(app: Application) -> laravel::Result<()> {
     Ok(())
 }
 
+/// Halaman depan `/`: tamu melihat login; pengguna yang sudah masuk diarahkan ke dasbor.
+#[laravel::test]
+async fn sukses_akses_login_dari_akar(app: Application) -> laravel::Result<()> {
+    app.get("/").await.assert_ok().assert_inertia().component("auth/login");
+
+    let pengguna = pengguna_uji(None).await?;
+    let respons = app
+        .post("/login")
+        .form([("login", pengguna.email.as_str()), ("password", "rahasia-benar")])
+        .await;
+
+    app.get("/")
+        .with_cookies_from(&respons)
+        .await
+        .assert_redirect_to("/dashboard");
+
+    Ok(())
+}
+
 /// Login dengan username pun diterima.
 #[laravel::test]
 async fn sukses_akses_login_dengan_username(app: Application) -> laravel::Result<()> {

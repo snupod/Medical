@@ -6,6 +6,7 @@ mod asuransi;
 mod data_umum;
 mod domain;
 pub mod medis;
+mod medis_crud;
 mod medis_kasir;
 mod models;
 mod poli;
@@ -18,6 +19,7 @@ pub fn routes(route: &mut Router) {
     data_umum::routes(route);
     asuransi::routes(route);
     poli::routes(route);
+    medis_crud::routes(route);
 }
 
 pub use medis_kasir::{daftar_group_lab, daftar_kategori_tindakan, daftar_tindakan, tindakan_tambahan};
