@@ -216,7 +216,22 @@ pub async fn halaman_inacbg(_pengguna: Authenticated<User>) -> laravel::Result<P
         "groupings".to_owned(),
         serde_json::to_value(&groupings).expect("grouping terserialisasi"),
     );
-    props.insert("tagihans".to_owned(), Value::Array(vec![]));
+    let tagihan_terkunci = crate::modules::kasir::Tagihan::query()
+        .filter(crate::modules::kasir::Tagihan::terkunci.eq(true))
+        .order_by(crate::modules::kasir::Tagihan::id.desc())
+        .limit(100)
+        .get()
+        .await?
+        .iter()
+        .map(|t| {
+            json!({
+                "id": t.id,
+                "nomor": t.nomor,
+                "total": t.total.to_f64().unwrap_or(0.0),
+            })
+        })
+        .collect::<Vec<_>>();
+    props.insert("tagihans".to_owned(), json!(tagihan_terkunci));
     props.insert(
         "pendaftarans".to_owned(),
         serde_json::to_value(kunjungans_pilihan().await?).expect("kunjungan terserialisasi"),

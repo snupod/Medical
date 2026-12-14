@@ -93,6 +93,49 @@ export function ToastAlert({
     );
 }
 
+/** Toast lokal halaman (balasan fetch JSON): auto-hilang 5 detik, `kunci` baru memulai ulang. */
+export function ToastLokal({
+    pesan,
+    jenis,
+    kunci,
+    labelTutup,
+    onTutup,
+}: {
+    pesan: string;
+    jenis: 'sukses' | 'galat';
+    kunci: number;
+    labelTutup: string;
+    onTutup: () => void;
+}) {
+    const [keluar, setKeluar] = useState(false);
+    const tutupRef = useRef(onTutup);
+    tutupRef.current = onTutup;
+
+    useEffect(() => {
+        setKeluar(false);
+        const t1 = window.setTimeout(() => setKeluar(true), 5000);
+        const t2 = window.setTimeout(() => tutupRef.current(), 5300);
+        return () => {
+            window.clearTimeout(t1);
+            window.clearTimeout(t2);
+        };
+    }, [kunci]);
+
+    return (
+        <ToastAlert
+            pesan={pesan}
+            jenis={jenis}
+            kunci={kunci}
+            keluar={keluar}
+            labelTutup={labelTutup}
+            onTutup={() => {
+                setKeluar(true);
+                window.setTimeout(() => tutupRef.current(), 300);
+            }}
+        />
+    );
+}
+
 function ToastFlash({ pesan, jenis, labelTutup }: { pesan: string; jenis: 'sukses' | 'galat'; labelTutup: string }) {
     const [keluar, setKeluar] = useState(false);
     const [tampil, setTampil] = useState(true);
@@ -246,8 +289,35 @@ export function NomorHalaman({
             ? 'inline-flex min-w-9 items-center justify-center rounded-md bg-gradient-to-r from-teal-600 to-cyan-600 px-2.5 py-2 text-sm font-semibold text-white shadow-md shadow-teal-600/40'
             : 'inline-flex min-w-9 items-center justify-center rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-700 shadow-sm hover:bg-stone-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700';
 
+    const tombolArah = (
+        arah: 'pertama' | 'sebelumnya' | 'berikutnya' | 'terakhir',
+        target: number,
+        nonaktif: boolean,
+    ) => {
+        const ikon = {
+            pertama: 'fa-angles-left',
+            sebelumnya: 'fa-chevron-left',
+            berikutnya: 'fa-chevron-right',
+            terakhir: 'fa-angles-right',
+        }[arah];
+        return (
+            <button
+                type="button"
+                disabled={nonaktif}
+                onClick={() => onPilih(target)}
+                aria-label={arah}
+                title={arah}
+                className="inline-flex min-w-9 cursor-pointer items-center justify-center rounded-md border border-stone-300 bg-white px-2.5 py-2 text-sm text-stone-700 shadow-sm transition-colors hover:bg-stone-50 disabled:cursor-not-allowed disabled:border-stone-200 disabled:bg-white disabled:text-stone-300 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700 dark:disabled:border-stone-800 dark:disabled:bg-stone-900 dark:disabled:text-stone-600"
+            >
+                <i className={`fa-solid ${ikon} text-xs`} aria-hidden="true" />
+            </button>
+        );
+    };
+
     return (
         <span className="flex items-center gap-1.5">
+            {tombolArah('pertama', 1, aktif <= 1)}
+            {tombolArah('sebelumnya', Math.max(1, aktif - 1), aktif <= 1)}
             {daftar.map((n, i) =>
                 n === '...' ? (
                     <span key={`titik-${i}`} className="px-1 text-stone-400" aria-hidden="true">
@@ -265,6 +335,8 @@ export function NomorHalaman({
                     </button>
                 ),
             )}
+            {tombolArah('berikutnya', Math.min(total, aktif + 1), aktif >= total)}
+            {tombolArah('terakhir', total, aktif >= total)}
         </span>
     );
 }

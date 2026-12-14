@@ -22,6 +22,253 @@ const NAV: NavItem[] = [
     { label: 'Dasbor', labelEn: 'Dashboard', href: '/dashboard', izin: '', ikon: 'fa-solid fa-grip' },
 ];
 
+// Pelayanan inti: data pasien dan pendaftaran kunjungan.
+const GRUP_PELAYANAN: NavItem[] = [
+    {
+        label: 'Pasien',
+        labelEn: 'Patient',
+        href: '/pasien',
+        izin: 'pasien.view',
+        ikon: 'fa-solid fa-hospital-user',
+    },
+    {
+        label: 'Pendaftaran',
+        labelEn: 'Registration',
+        href: '/pendaftaran',
+        izin: 'pendaftaran.view',
+        ikon: 'fa-solid fa-clipboard-user',
+    },
+    {
+        label: 'Dasbor Pelayanan',
+        labelEn: 'Service Dashboard',
+        href: '/pelayanan',
+        izin: 'pelayanan.view',
+        ikon: 'fa-solid fa-house-medical',
+    },
+    {
+        label: 'SO Perawat',
+        labelEn: 'Nurse SO',
+        href: '/pelayanan/so-perawat',
+        izin: 'pelayanan.view',
+        ikon: 'fa-solid fa-user-nurse',
+    },
+    {
+        label: 'SOAP Dokter',
+        labelEn: 'Doctor SOAP',
+        href: '/pelayanan/soap-dokter',
+        izin: 'pelayanan.view',
+        ikon: 'fa-solid fa-user-doctor',
+    },
+    {
+        label: 'SOAP Bidan',
+        labelEn: 'Midwife SOAP',
+        href: '/pelayanan/soap-bidan',
+        izin: 'pelayanan.view',
+        ikon: 'fa-solid fa-person-pregnant',
+    },
+    {
+        label: 'Visite',
+        labelEn: 'Rounds',
+        href: '/visite',
+        izin: 'visite.view',
+        ikon: 'fa-solid fa-bed-pulse',
+    },
+    {
+        label: 'Triase IGD',
+        labelEn: 'ER Triage',
+        href: '/igd/triase',
+        izin: 'pelayanan.view',
+        ikon: 'fa-solid fa-kit-medical',
+    },
+    {
+        label: 'Persalinan',
+        labelEn: 'Delivery',
+        href: '/obstetri/persalinan',
+        izin: 'obstetri.persalinan',
+        ikon: 'fa-solid fa-baby',
+    },
+    {
+        label: 'Operasi',
+        labelEn: 'Surgery',
+        href: '/pelayanan/operasi',
+        izin: 'pelayanan.view',
+        ikon: 'fa-solid fa-scalpel',
+    },
+    {
+        label: 'SEP BPJS',
+        labelEn: 'BPJS SEP',
+        href: '/sep',
+        izin: 'sep.view',
+        ikon: 'fa-solid fa-id-card',
+    },
+    {
+        label: 'Anjungan',
+        labelEn: 'Kiosk',
+        href: '/anjungan',
+        izin: 'pasien.view',
+        ikon: 'fa-solid fa-ticket',
+    },
+    {
+        label: 'Satu Sehat',
+        labelEn: 'Satu Sehat',
+        href: '/integrasi/satu-sehat',
+        izin: 'bridging_satusehat.view',
+        ikon: 'fa-solid fa-satellite-dish',
+    },
+    {
+        label: 'Jejak Bridging',
+        labelEn: 'Bridging Log',
+        href: '/integrasi/jejak-bridging',
+        izin: 'bridging_satusehat.view',
+        ikon: 'fa-solid fa-list-check',
+    },
+    {
+        label: 'Surat Medis',
+        labelEn: 'Medical Letters',
+        href: '/pelayanan/surat',
+        izin: 'surat.view',
+        ikon: 'fa-solid fa-file-medical',
+    },
+    {
+        label: 'Audit Bundle',
+        labelEn: 'Audit Bundle',
+        href: '/keamanan/audit-bundle',
+        izin: 'audit_keselamatan.view',
+        ikon: 'fa-solid fa-clipboard-check',
+    },
+];
+
+// Grup Kasir: transaksi, tagihan, billing, dana, dan tutup kas.
+const GRUP_KASIR: NavItem[] = [
+    {
+        label: 'Transaksi Kasir',
+        labelEn: 'Cashier Transactions',
+        href: '/kasir',
+        izin: 'kasir.view',
+        ikon: 'fa-solid fa-cash-register',
+    },
+    {
+        label: 'Tagihan',
+        labelEn: 'Bills',
+        href: '/pembayaran/tagihan',
+        izin: 'tagihan.view',
+        ikon: 'fa-solid fa-file-invoice-dollar',
+    },
+    {
+        label: 'Billing Gabungan',
+        labelEn: 'Combined Billing',
+        href: '/billing',
+        izin: 'billing.view',
+        ikon: 'fa-solid fa-layer-group',
+    },
+    {
+        label: 'Dana Pasien',
+        labelEn: 'Patient Funds',
+        href: '/dana',
+        izin: 'kasir.view',
+        ikon: 'fa-solid fa-wallet',
+    },
+    {
+        label: 'Tutup Kas',
+        labelEn: 'Close Cash Register',
+        href: '/kasir/tutup',
+        izin: 'kasir.tutup',
+        ikon: 'fa-solid fa-lock',
+    },
+    {
+        label: 'Grouping INA-CBG',
+        labelEn: 'INA-CBG Grouping',
+        href: '/inacbg/grouping',
+        izin: 'inacbg.view',
+        ikon: 'fa-solid fa-layer-group',
+    },
+    {
+        label: 'Berkas Klaim',
+        labelEn: 'Claim Files',
+        href: '/berkas-klaim',
+        izin: 'berkas_klaim.view',
+        ikon: 'fa-solid fa-folder-open',
+    },
+];
+
+// Grup Apotek: faktur, resep, stok, stok terbuka, copy resep, dan depo.
+const GRUP_APOTEK: NavItem[] = [
+    {
+        label: 'Apotek',
+        labelEn: 'Pharmacy',
+        href: '/apotek',
+        izin: '',
+        ikon: 'fa-solid fa-prescription-bottle-medical',
+    },
+    {
+        label: 'Resep',
+        labelEn: 'Prescriptions',
+        href: '/apotek/resep',
+        izin: 'apotek.view',
+        ikon: 'fa-solid fa-file-prescription',
+    },
+    {
+        label: 'Stok Apotek',
+        labelEn: 'Pharmacy Stock',
+        href: '/apotek/stok-apotek',
+        izin: '',
+        ikon: 'fa-solid fa-pills',
+    },
+    {
+        label: 'Stok Terbuka BHP',
+        labelEn: 'Open-Stock BHP',
+        href: '/apotek/stok-bhp',
+        izin: '',
+        ikon: 'fa-solid fa-box-open',
+    },
+    {
+        label: 'Copy Resep',
+        labelEn: 'Prescription Copy',
+        href: '/apotek/copy-resep-viewer',
+        izin: '',
+        ikon: 'fa-solid fa-copy',
+    },
+    {
+        label: 'Depo Farmasi',
+        labelEn: 'Pharmacy Depots',
+        href: '/depo',
+        izin: 'depo.view',
+        ikon: 'fa-solid fa-warehouse',
+    },
+];
+
+// Grup Penunjang: laboratorium, radiologi, dan gizi.
+const GRUP_PENUNJANG: NavItem[] = [
+    {
+        label: 'Laboratorium',
+        labelEn: 'Laboratory',
+        href: '/pelayanan-penunjang/laboratorium',
+        izin: 'lab.hasil_view',
+        ikon: 'fa-solid fa-flask',
+    },
+    {
+        label: 'Radiologi',
+        labelEn: 'Radiology',
+        href: '/pelayanan-penunjang/radiologi',
+        izin: 'radiologi.hasil_view',
+        ikon: 'fa-solid fa-x-ray',
+    },
+    {
+        label: 'Gizi',
+        labelEn: 'Nutrition',
+        href: '/gizi',
+        izin: 'master_data.view',
+        ikon: 'fa-solid fa-utensils',
+    },
+    {
+        label: 'Gizi Balita',
+        labelEn: 'Child Nutrition',
+        href: '/prog/gizi',
+        izin: 'gizi.view',
+        ikon: 'fa-solid fa-baby',
+    },
+];
+
 interface GrupNav {
     kunci: string;
     judul: string;
@@ -29,9 +276,263 @@ interface GrupNav {
     items: NavItem[];
 }
 
-function itemUmum(label: string, labelEn: string, slug: string): NavItem {
-    return { label, labelEn, href: `/datamaster/umum/${slug}`, izin: 'master_data.view', ikon: 'fa-solid fa-grip' };
+function itemUmum(label: string, labelEn: string, slug: string, ikon: string): NavItem {
+    return { label, labelEn, href: `/datamaster/umum/${slug}`, izin: 'master_data.view', ikon };
 }
+
+// Grup SDM: pegawai (dokter, perawat, staff) dan payroll. Lisensi dicatat lewat verifikasi dokter.
+const GRUP_SDM: NavItem[] = [
+    {
+        label: 'Dokter',
+        labelEn: 'Doctors',
+        href: '/sdm/dokter',
+        izin: 'sdm.view',
+        ikon: 'fa-solid fa-user-doctor',
+    },
+    {
+        label: 'Perawat',
+        labelEn: 'Nurses',
+        href: '/sdm/perawat',
+        izin: 'sdm.view',
+        ikon: 'fa-solid fa-user-nurse',
+    },
+    {
+        label: 'Staff',
+        labelEn: 'Staff',
+        href: '/sdm/staff',
+        izin: 'sdm.view',
+        ikon: 'fa-solid fa-id-badge',
+    },
+    {
+        label: 'Payroll & Absensi',
+        labelEn: 'Payroll & Attendance',
+        href: '/sdm/payroll',
+        izin: 'sdm.view',
+        ikon: 'fa-solid fa-money-bill-wave',
+    },
+    {
+        label: 'Residensi',
+        labelEn: 'Residency',
+        href: '/residensi',
+        izin: 'residensi.view',
+        ikon: 'fa-solid fa-graduation-cap',
+    },
+    {
+        label: 'Penelitian',
+        labelEn: 'Research',
+        href: '/penelitian',
+        izin: 'penelitian.view',
+        ikon: 'fa-solid fa-microscope',
+    },
+];
+
+// Grup Rawat Inap: tempat tidur, admisi, mutasi, tarif, rekonsiliasi.
+const GRUP_RAWAT_INAP: NavItem[] = [
+    {
+        label: 'Tempat Tidur',
+        labelEn: 'Beds',
+        href: '/rawat-inap/tempat-tidur',
+        izin: 'rawat_inap.view',
+        ikon: 'fa-solid fa-bed',
+    },
+    {
+        label: 'Admisi',
+        labelEn: 'Admission',
+        href: '/rawat-inap/admisi',
+        izin: 'rawat_inap.view',
+        ikon: 'fa-solid fa-bed-pulse',
+    },
+    {
+        label: 'Mutasi Ruang',
+        labelEn: 'Room Transfer',
+        href: '/rawat-inap/mutasi',
+        izin: 'rawat_inap.view',
+        ikon: 'fa-solid fa-right-left',
+    },
+    {
+        label: 'Tarif Kamar',
+        labelEn: 'Room Tariffs',
+        href: '/rawat-inap/tarif-kamar',
+        izin: 'rawat_inap.view',
+        ikon: 'fa-solid fa-money-bill-wave',
+    },
+    {
+        label: 'Rekonsiliasi Obat',
+        labelEn: 'Medication Reconciliation',
+        href: '/rawat-inap/rekonsiliasi',
+        izin: 'rawat_inap.rekonsiliasi',
+        ikon: 'fa-solid fa-pills',
+    },
+];
+
+// Grup Gudang: stok, permintaan, pengeluaran, pembelian, dan aset.
+const GRUP_GUDANG: NavItem[] = [
+    {
+        label: 'Stok Barang',
+        labelEn: 'Item Stock',
+        href: '/gudang/stok-barang',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-boxes-stacked',
+    },
+    {
+        label: 'Stok Inventaris',
+        labelEn: 'Inventory Stock',
+        href: '/gudang/stok-inventaris',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-box-archive',
+    },
+    {
+        label: 'Stok Obat Klinik',
+        labelEn: 'Clinic Drug Stock',
+        href: '/gudang/stok-obat-klinik',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-pills',
+    },
+    {
+        label: 'Stok Inventaris Klinik',
+        labelEn: 'Clinic Inventory Stock',
+        href: '/gudang/stok-inventaris-klinik',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-box',
+    },
+    {
+        label: 'Permintaan Barang',
+        labelEn: 'Item Requests',
+        href: '/gudang/permintaan-barang',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-file-circle-plus',
+    },
+    {
+        label: 'Daftar Permintaan',
+        labelEn: 'Request List',
+        href: '/gudang/daftar-permintaan-barang',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-inbox',
+    },
+    {
+        label: 'Data Barang Keluar',
+        labelEn: 'Goods Issued',
+        href: '/gudang/data-barang-keluar',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-truck-fast',
+    },
+    {
+        label: 'Pengeluaran Barang',
+        labelEn: 'Goods Outflow',
+        href: '/gudang/pengeluaran-barang',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-right-from-bracket',
+    },
+    {
+        label: 'Barang Gudang',
+        labelEn: 'Warehouse Items',
+        href: '/gudang/barang',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-cubes',
+    },
+    {
+        label: 'Opname',
+        labelEn: 'Stock Opname',
+        href: '/gudang/opname',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-clipboard-check',
+    },
+    {
+        label: 'Pembelian',
+        labelEn: 'Purchases',
+        href: '/pembelian',
+        izin: 'gudang.view',
+        ikon: 'fa-solid fa-cart-shopping',
+    },
+    {
+        label: 'Aset',
+        labelEn: 'Assets',
+        href: '/aset',
+        izin: 'inventory.view',
+        ikon: 'fa-solid fa-building',
+    },
+];
+
+// Grup Layanan Khusus: operasional, ICU/HD, dan layanan penunjang khusus.
+const GRUP_LAYANAN_KHUSUS: NavItem[] = [
+    {
+        label: 'Ruang Layanan Khusus',
+        labelEn: 'Special Service Rooms',
+        href: '/layanan-khusus',
+        izin: 'layanan_khusus.view',
+        ikon: 'fa-solid fa-house-medical',
+    },
+    {
+        label: 'CSSD',
+        labelEn: 'CSSD',
+        href: '/cssd',
+        izin: 'cssd.view',
+        ikon: 'fa-solid fa-boxes-stacked',
+    },
+    {
+        label: 'Bank Darah',
+        labelEn: 'Blood Bank',
+        href: '/bank-darah',
+        izin: 'bank_darah.view',
+        ikon: 'fa-solid fa-droplet',
+    },
+    {
+        label: 'Jenazah',
+        labelEn: 'Morgue',
+        href: '/jenazah',
+        izin: 'jenazah.view',
+        ikon: 'fa-solid fa-cross',
+    },
+    {
+        label: 'Ambulance',
+        labelEn: 'Ambulance',
+        href: '/ambulance',
+        izin: 'ambulance.view',
+        ikon: 'fa-solid fa-truck-medical',
+    },
+    {
+        label: 'Laundry',
+        labelEn: 'Laundry',
+        href: '/laundry',
+        izin: 'laundry.view',
+        ikon: 'fa-solid fa-shirt',
+    },
+    {
+        label: 'ICU',
+        labelEn: 'ICU',
+        href: '/icu',
+        izin: 'layanan_khusus.view',
+        ikon: 'fa-solid fa-heart-pulse',
+    },
+    {
+        label: 'HD',
+        labelEn: 'HD',
+        href: '/hd',
+        izin: 'layanan_khusus.view',
+        ikon: 'fa-solid fa-droplet',
+    },
+    {
+        label: 'Radioterapi',
+        labelEn: 'Radiotherapy',
+        href: '/radioterapi',
+        izin: 'radioterapi.view',
+        ikon: 'fa-solid fa-radiation',
+    },
+    {
+        label: 'Visum Forensik',
+        labelEn: 'Forensic Visum',
+        href: '/forensik',
+        izin: 'forensik.view',
+        ikon: 'fa-solid fa-scale-balanced',
+    },
+    {
+        label: 'Transplantasi',
+        labelEn: 'Transplantation',
+        href: '/transplantasi',
+        izin: 'transplantasi.view',
+        ikon: 'fa-solid fa-heart',
+    },
+];
 
 // Grup Data Master: empat sub-grup collapsible (Umum, Medis, Gudang, Aplikasi).
 const GRUP_DATA_MASTER: GrupNav[] = [
@@ -40,24 +541,25 @@ const GRUP_DATA_MASTER: GrupNav[] = [
         judul: 'Umum',
         judulEn: 'General',
         items: [
-            itemUmum('Agama', 'Religion', 'agama'),
+            itemUmum('Agama', 'Religion', 'agama', 'fa-solid fa-hands-praying'),
+            itemUmum('Asuransi', 'Insurance', 'asuransi', 'fa-solid fa-shield-halved'),
+            itemUmum('Bahasa', 'Language', 'bahasa', 'fa-solid fa-language'),
+            itemUmum('Bangsa', 'Nationality', 'bangsa', 'fa-solid fa-earth-asia'),
+            itemUmum('Bank', 'Bank', 'bank', 'fa-solid fa-building-columns'),
+            itemUmum('Golongan Darah', 'Blood Type', 'golongan-darah', 'fa-solid fa-droplet'),
+            itemUmum('Kelamin', 'Gender', 'kelamin', 'fa-solid fa-venus-mars'),
             {
-                label: 'Asuransi',
-                labelEn: 'Insurance',
-                href: '/datamaster/umum/asuransi',
-                izin: 'master_data.view',
-                ikon: 'fa-solid fa-shield-halved',
+                label: 'Loket Monitor',
+                labelEn: 'Monitor Counter',
+                href: '/loket',
+                izin: 'master_data.umum',
+                ikon: 'fa-solid fa-display',
             },
-            itemUmum('Bahasa', 'Language', 'bahasa'),
-            itemUmum('Bangsa', 'Nationality', 'bangsa'),
-            itemUmum('Bank', 'Bank', 'bank'),
-            itemUmum('Golongan Darah', 'Blood Type', 'golongan-darah'),
-            itemUmum('Kelamin', 'Gender', 'kelamin'),
-            itemUmum('Pekerjaan', 'Occupation', 'pekerjaan'),
-            itemUmum('Pendidikan', 'Education', 'pendidikan'),
-            itemUmum('Penjamin', 'Guarantor', 'penjamin'),
-            itemUmum('Pernikahan', 'Marital Status', 'pernikahan'),
-            itemUmum('Suku', 'Ethnicity', 'suku'),
+            itemUmum('Pekerjaan', 'Occupation', 'pekerjaan', 'fa-solid fa-briefcase'),
+            itemUmum('Pendidikan', 'Education', 'pendidikan', 'fa-solid fa-graduation-cap'),
+            itemUmum('Penjamin', 'Guarantor', 'penjamin', 'fa-solid fa-handshake'),
+            itemUmum('Pernikahan', 'Marital Status', 'pernikahan', 'fa-solid fa-ring'),
+            itemUmum('Suku', 'Ethnicity', 'suku', 'fa-solid fa-people-group'),
         ],
     },
     {
@@ -71,6 +573,27 @@ const GRUP_DATA_MASTER: GrupNav[] = [
                 href: '/datamaster/medis/poli',
                 izin: 'master_data.view',
                 ikon: 'fa-solid fa-hospital',
+            },
+            {
+                label: 'Ruangan',
+                labelEn: 'Wards',
+                href: '/rawat-inap/ruangan',
+                izin: 'rawat_inap.view',
+                ikon: 'fa-solid fa-door-open',
+            },
+            {
+                label: 'Kamar',
+                labelEn: 'Rooms',
+                href: '/rawat-inap/kamar',
+                izin: 'rawat_inap.view',
+                ikon: 'fa-solid fa-bed',
+            },
+            {
+                label: 'Tempat Tidur',
+                labelEn: 'Beds',
+                href: '/rawat-inap/tempat-tidur/kelola',
+                izin: 'rawat_inap.view',
+                ikon: 'fa-solid fa-bed-pulse',
             },
             {
                 label: 'Alergi',
@@ -251,7 +774,18 @@ const GRUP_DATA_MASTER: GrupNav[] = [
     },
 ];
 
-const SEMUA_ITEM_NAV: NavItem[] = [...NAV, ...GRUP_DATA_MASTER.flatMap((g) => g.items)];
+const SEMUA_ITEM_NAV: NavItem[] = [
+    ...NAV,
+    ...GRUP_PELAYANAN,
+    ...GRUP_KASIR,
+    ...GRUP_APOTEK,
+    ...GRUP_PENUNJANG,
+    ...GRUP_SDM,
+    ...GRUP_RAWAT_INAP,
+    ...GRUP_GUDANG,
+    ...GRUP_LAYANAN_KHUSUS,
+    ...GRUP_DATA_MASTER.flatMap((g) => g.items),
+];
 
 function Ikon({ kelas }: { kelas: string }) {
     return (
@@ -482,7 +1016,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                 } ${
                     aktif
                         ? 'bg-gradient-to-r from-teal-600 to-cyan-600 font-semibold text-white shadow-md shadow-teal-600/40'
-                        : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800 dark:hover:text-stone-100'
+                        : 'text-stone-900 hover:bg-stone-100 hover:text-black dark:text-stone-100 dark:hover:bg-stone-800 dark:hover:text-white'
                 }`}
             >
                 <Ikon kelas={item.ikon} />
@@ -502,7 +1036,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         type="button"
                         onClick={() => alihGrup(kunci)}
                         aria-expanded={!tertutup}
-                        className="flex w-full cursor-pointer items-center justify-between rounded-md px-3 pt-4 pb-1 text-left text-[11px] font-semibold tracking-wider text-stone-400 uppercase hover:text-stone-600 dark:hover:text-stone-200"
+                        className="flex w-full cursor-pointer items-center justify-between rounded-md px-3 pt-4 pb-1 text-left text-[11px] font-semibold tracking-wider text-stone-900 uppercase hover:text-black dark:text-stone-100 dark:hover:text-white"
                     >
                         {judul}
                         <i className="fa-solid fa-chevron-down" aria-hidden="true" />
@@ -529,9 +1063,9 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
         const dmTertutup = grupTutup.has('datamaster');
         const kelasJudul =
-            'flex w-full cursor-pointer items-center justify-between rounded-md px-3 pt-4 pb-1 text-left text-[11px] font-semibold tracking-wider text-stone-400 uppercase hover:text-stone-600 dark:hover:text-stone-200';
+            'flex w-full cursor-pointer items-center justify-between rounded-md px-3 pt-4 pb-1 text-left text-[11px] font-semibold tracking-wider text-stone-900 uppercase hover:text-black dark:text-stone-100 dark:hover:text-white';
         const kelasSubJudul =
-            'flex w-full cursor-pointer items-center justify-between rounded-md px-3 pt-2.5 pb-1 text-left text-xs font-semibold text-stone-500 hover:text-stone-700 dark:text-stone-400 dark:hover:text-stone-200';
+            'flex w-full cursor-pointer items-center justify-between rounded-md px-3 pt-2.5 pb-1 text-left text-xs font-semibold text-stone-900 hover:text-black dark:text-stone-100 dark:hover:text-white';
         const chevron = (tertutup: boolean) => (
             <i
                 className={`fa-solid fa-chevron-down transition-transform duration-200 ${tertutup ? '-rotate-90' : ''}`}
@@ -608,6 +1142,14 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                     </div>
                     <nav className="flex-1 overflow-y-auto px-3 py-2">
                         {grup('navigasi', s.grupUmum, NAV)}
+                        {grup('layanan', s.grupPelayanan, GRUP_PELAYANAN)}
+                        {grup('kasir', s.grupKasir, GRUP_KASIR)}
+                        {grup('apotek', s.grupApotek, GRUP_APOTEK)}
+                        {grup('penunjang', s.grupPenunjang, GRUP_PENUNJANG)}
+                        {grup('sdm', s.grupSdm, GRUP_SDM)}
+                        {grup('rawat-inap', s.grupRawatInap, GRUP_RAWAT_INAP)}
+                        {grup('gudang', s.grupGudang, GRUP_GUDANG)}
+                        {grup('layanan-khusus', s.grupLayananKhusus, GRUP_LAYANAN_KHUSUS)}
                         {grupDataMaster()}
                     </nav>
                     <div
@@ -1116,7 +1658,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                                     className={`group/nav flex shrink-0 items-center gap-2 rounded-lg px-3 py-1.5 text-sm whitespace-nowrap ${
                                         aktif
                                             ? 'bg-gradient-to-r from-teal-600 to-cyan-600 font-semibold text-white shadow-md shadow-teal-600/40'
-                                            : 'text-stone-600 hover:bg-stone-50 hover:text-stone-900 dark:text-stone-300 dark:hover:bg-stone-800'
+                                            : 'text-stone-900 hover:bg-stone-100 hover:text-black dark:text-stone-100 dark:hover:bg-stone-800 dark:hover:text-white'
                                     }`}
                                 >
                                     <Ikon kelas={item.ikon} />

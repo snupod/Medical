@@ -10,7 +10,7 @@ mod models;
 mod penyedia_pengguna;
 mod seeder;
 
-pub use actions::{izin_pengguna, periksa_izin};
+pub use actions::{daftar_semua_izin, izin_dasar_pengguna, izin_pengguna, periksa_izin, simpan_override_izin};
 pub use auth::{routes, tampilkan_login};
 pub use middleware::{can, kunci_api_gudang, pastikan_modul};
 pub use models::{Permission, Posker, Role, User, UserFactory};

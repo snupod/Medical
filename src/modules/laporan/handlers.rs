@@ -12,6 +12,7 @@ use crate::kernel::galat::Galat;
 use crate::modules::akses::{User, can, pastikan_modul};
 
 use super::actions;
+use super::domain;
 use super::models::{LaporanSirs, SirsIndikator};
 
 /// Halaman antrean SIRS: daftar laporan dan indikator terakhir. Halaman RL 4a dan 4b membaca
@@ -95,7 +96,44 @@ fn kirim_galat(galat: Galat) -> laravel::Error {
 }
 
 /// Rute modul laporan.
+/// Saring katalog RL: formulir yang dilihat.
+#[laravel::query]
+#[derive(serde::Serialize)]
+pub struct SaringRl {
+    pub form: Option<String>,
+}
+
+/// Halaman laporan: katalog formulir RL 1-5 dan alat susun antrean RL4 Kemkes.
+pub async fn halaman_laporan(_pengguna: Authenticated<User>, Query(saring): Query<SaringRl>) -> laravel::Result<Page> {
+    let bentuk = saring
+        .form
+        .as_deref()
+        .filter(|f| domain::JENIS_SIRS.contains(&f))
+        .unwrap_or("RL1")
+        .to_owned();
+    let katalog = actions::katalog(&bentuk).await?;
+
+    Ok(inertia::render(
+        "module/laporan/index",
+        props! {
+            "katalog" => serde_json::to_value(&katalog).expect("katalog terserialisasi"),
+            "bentuk" => serde_json::json!(bentuk),
+            "daftarBentuk" => serde_json::json!(domain::JENIS_SIRS),
+        },
+    ))
+}
+
 pub fn routes(route: &mut Router) {
+    // Halaman katalog RL 1-5 dan susun antrean RL4 Kemkes.
+    route
+        .prefix("/laporan")
+        .middleware(Authenticate)
+        .middleware(pastikan_modul("sirs".to_owned()))
+        .middleware(can("sirs.view".to_owned()))
+        .group(|route| {
+            route.get("/", halaman_laporan);
+        });
+
     route
         .prefix("/sirs")
         .middleware(Authenticate)

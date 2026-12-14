@@ -15,6 +15,7 @@ pub mod kontrak;
 mod models;
 mod monitor;
 mod online;
+mod realtime;
 
 pub use events::{PendaftaranDibatalkan, PendaftaranDipanggil, PendaftaranHadir, PendaftaranTercatat};
 pub use handlers::routes;

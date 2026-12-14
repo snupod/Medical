@@ -15,6 +15,7 @@ use serde_json::{Value, json};
 use crate::adaptor::galat::ke_galat_framework;
 use crate::kernel::galat::{Galat, JenisGalat};
 use crate::modules::pendaftaran::Pendaftaran;
+use crate::modules::sdm_payroll::Dokter;
 
 use super::domain::{self, CaraKeluar};
 use super::kontrak::{ObatRekonsiliasi, PerekamRekonsiliasi};
@@ -189,11 +190,21 @@ pub async fn halaman_admisi() -> laravel::Result<Value> {
 
     let kosong = daftar_kosong().await?;
 
+    let daftar_dokter: Vec<Value> = Dokter::query()
+        .order_by(Dokter::nama)
+        .limit(200)
+        .get()
+        .await?
+        .iter()
+        .map(|d| json!({ "id": d.id, "nama": d.nama }))
+        .collect();
+
     Ok(json!({
         "dirawat": dirawat.iter().map(seri_admisi).collect::<Vec<Value>>(),
         "riwayat": riwayat.iter().map(seri_admisi).collect::<Vec<Value>>(),
         "kosong": kosong,
         "kunjungans": kunjungans,
+        "dokters": daftar_dokter,
         "caraKeluar": domain::CaraKeluar::daftar(),
     }))
 }
@@ -300,10 +311,13 @@ pub async fn hitung_kosong() -> laravel::Result<i64> {
 
 /// Halaman tempat tidur: papan kosong, jumlah per jenis, dan permintaan yang menunggu.
 pub async fn halaman_tempat_tidur() -> laravel::Result<Value> {
-    // Permintaan yang masih kosong, diurut prioritasnya lalu urutan datangnya.
+    // Permintaan yang masih kosong atau sudah dipenuhi, diurut prioritasnya lalu urutan datangnya.
     let permintaan = PermintaanTempatTidur::query()
         .with(PermintaanTempatTidur::pasien)
-        .filter(PermintaanTempatTidur::status.eq("kosong".to_owned()))
+        .filter(db::any([
+            PermintaanTempatTidur::status.eq("kosong".to_owned()),
+            PermintaanTempatTidur::status.eq("dipenuhi".to_owned()),
+        ]))
         .order_by(PermintaanTempatTidur::prioritas.desc())
         .order_by(PermintaanTempatTidur::id)
         .limit(50)
@@ -318,6 +332,8 @@ pub async fn halaman_tempat_tidur() -> laravel::Result<Value> {
                 "kelas_direncanakan": p.kelas_direncanakan,
                 "kelas_alternatif": p.kelas_alternatif,
                 "prioritas": p.prioritas,
+                "status": p.status,
+                "tempat_tidur_id": p.tempat_tidur_id,
                 "nama_pasien": (*p.pasien).as_ref().map(|pasien| pasien.nama.clone()),
             })
         })
@@ -676,5 +692,319 @@ pub async fn rekonsiliasi(
         .await
         .map_err(ke_galat_framework)?;
 
+    Ok(())
+}
+
+// ---- Master ruangan, kamar, tempat tidur ----
+
+/// Masukan ruangan master.
+#[laravel::input]
+#[validate(anyone)]
+pub struct MasukanRuangan {
+    #[validate(required, max_length(20))]
+    pub kode: String,
+    #[validate(required, max_length(100))]
+    pub nama: String,
+    #[validate(required, max_length(50))]
+    pub jenis_ruang: String,
+    #[validate(min_value(0))]
+    pub kelas: Option<i64>,
+    pub aktif: Option<bool>,
+}
+
+/// Masukan kamar master.
+#[laravel::input]
+#[validate(anyone)]
+pub struct MasukanKamar {
+    #[validate(required, exists(super::models::Ruangan::id))]
+    pub rawat_inap_ruangan_id: i64,
+    #[validate(required, max_length(100))]
+    pub nama_kamar: String,
+    #[validate(required, min_value(0))]
+    pub kelas: i64,
+}
+
+/// Masukan tempat tidur master.
+#[laravel::input]
+#[validate(anyone)]
+pub struct MasukanTempatTidur {
+    #[validate(required, exists(super::models::Kamar::id))]
+    pub rawat_inap_kamar_id: i64,
+    #[validate(required, max_length(100))]
+    pub nama_tempat_tidur: String,
+    #[validate(required, one_of("kosong", "terisi", "perbaikan"))]
+    pub status: String,
+    #[validate(min_value(0))]
+    pub tarif_harian: Option<f64>,
+}
+
+fn galat_bisnis(pesan: &str) -> laravel::Error {
+    ke_galat_framework(Galat::baru(JenisGalat::AturanBisnis, pesan.to_owned()))
+}
+
+/// Halaman master ruangan: ruangan beserta banyaknya kamar dan tempat tidurnya.
+pub async fn halaman_ruangan() -> laravel::Result<Value> {
+    let kamars = Kamar::query().get().await?;
+    let tidurs = TempatTidur::query().get().await?;
+    let kamar_per_ruangan: BTreeMap<i64, i64> = kamars
+        .iter()
+        .fold(BTreeMap::new(), |mut acc, k| {
+            *acc.entry(k.rawat_inap_ruangan_id).or_insert(0) += 1;
+            acc
+        });
+    let ruangan_of_kamar: BTreeMap<i64, i64> = kamars
+        .iter()
+        .map(|k| (k.id, k.rawat_inap_ruangan_id))
+        .collect();
+    let kasur_per_ruangan: BTreeMap<i64, i64> =
+        tidurs.iter().fold(BTreeMap::new(), |mut acc, t| {
+            if let Some(ruangan) = ruangan_of_kamar.get(&t.rawat_inap_kamar_id) {
+                *acc.entry(*ruangan).or_insert(0) += 1;
+            }
+            acc
+        });
+
+    let ruangans = Ruangan::query()
+        .order_by(Ruangan::nama)
+        .order_by(Ruangan::id)
+        .get()
+        .await?
+        .iter()
+        .map(|r| {
+            json!({
+                "id": r.id,
+                "kode": r.kode,
+                "nama": r.nama,
+                "jenis_ruang": r.jenis_ruang,
+                "kelas": r.kelas,
+                "aktif": r.aktif,
+                "jumlah_kamar": kamar_per_ruangan.get(&r.id).copied().unwrap_or(0),
+                "jumlah_kasur": kasur_per_ruangan.get(&r.id).copied().unwrap_or(0),
+            })
+        })
+        .collect::<Vec<_>>();
+
+    Ok(json!({ "ruangans": ruangans }))
+}
+
+/// Halaman master kamar: kamar beserta nama ruangannya dan banyaknya tempat tidur.
+pub async fn halaman_kamar() -> laravel::Result<Value> {
+    let tidurs = TempatTidur::query().get().await?;
+    let kasur_per_kamar: BTreeMap<i64, i64> = tidurs.iter().fold(BTreeMap::new(), |mut acc, t| {
+        *acc.entry(t.rawat_inap_kamar_id).or_insert(0) += 1;
+        acc
+    });
+    let kamars = Kamar::query()
+        .with(Kamar::ruangan)
+        .order_by(Kamar::id.desc())
+        .get()
+        .await?
+        .iter()
+        .map(|k| {
+            json!({
+                "id": k.id,
+                "nama_kamar": k.nama_kamar,
+                "kelas": k.kelas,
+                "ruangan_id": k.rawat_inap_ruangan_id,
+                "nama_ruangan": k.ruangan.try_loaded().map(|r| r.nama.clone()),
+                "jumlah_kasur": kasur_per_kamar.get(&k.id).copied().unwrap_or(0),
+            })
+        })
+        .collect::<Vec<_>>();
+
+    Ok(json!({ "kamars": kamars, "ruangans": opsi_ruangan().await? }))
+}
+
+/// Halaman master tempat tidur: kasur beserta kamar dan ruangannya.
+pub async fn halaman_kelola_tempat_tidur() -> laravel::Result<Value> {
+    let tidurs = TempatTidur::query()
+        .with(TempatTidur::kamar.with(Kamar::ruangan))
+        .order_by(TempatTidur::id.desc())
+        .get()
+        .await?
+        .iter()
+        .map(|t| {
+            let kamar = t.kamar.try_loaded();
+            json!({
+                "id": t.id,
+                "nama_tempat_tidur": t.nama_tempat_tidur,
+                "status": t.status,
+                "tarif_harian": t.tarif_harian.as_ref().and_then(|v| v.to_f64()),
+                "kamar_id": t.rawat_inap_kamar_id,
+                "nama_kamar": kamar.map(|k| k.nama_kamar.clone()),
+                "nama_ruangan": kamar
+                    .and_then(|k| k.ruangan.try_loaded())
+                    .map(|r| r.nama.clone()),
+            })
+        })
+        .collect::<Vec<_>>();
+
+    Ok(json!({ "tempatTidurs": tidurs, "kamars": opsi_kamar().await? }))
+}
+
+async fn opsi_ruangan() -> laravel::Result<Vec<Value>> {
+    Ok(Ruangan::query()
+        .order_by(Ruangan::nama)
+        .order_by(Ruangan::id)
+        .limit(200)
+        .get()
+        .await?
+        .iter()
+        .map(|r| json!({ "id": r.id, "kode": r.kode, "nama": r.nama }))
+        .collect())
+}
+
+async fn opsi_kamar() -> laravel::Result<Vec<Value>> {
+    Ok(Kamar::query()
+        .with(Kamar::ruangan)
+        .order_by(Kamar::id)
+        .limit(200)
+        .get()
+        .await?
+        .iter()
+        .map(|k| {
+            json!({
+                "id": k.id,
+                "nama_kamar": k.nama_kamar,
+                "nama_ruangan": k.ruangan.try_loaded().map(|r| r.nama.clone()),
+            })
+        })
+        .collect())
+}
+
+/// Simpan ruangan baru; kode harus unik.
+pub async fn simpan_ruangan(input: MasukanRuangan) -> laravel::Result<()> {
+    if Ruangan::query()
+        .filter(Ruangan::kode.eq(input.kode.clone()))
+        .exists()
+        .await?
+    {
+        return Err(galat_bisnis("Kode ruangan sudah dipakai."));
+    }
+
+    create!(Ruangan {
+        kode: input.kode,
+        nama: input.nama,
+        jenis_ruang: input.jenis_ruang,
+        kelas: input.kelas,
+        aktif: input.aktif.unwrap_or(true),
+    })
+    .await?;
+
+    Ok(())
+}
+
+/// Ubah ruangan; kode tidak boleh menabrak ruangan lain.
+pub async fn ubah_ruangan(id: i64, input: MasukanRuangan) -> laravel::Result<()> {
+    let mut ruangan = Ruangan::find_or_fail(id).await?;
+    if Ruangan::query()
+        .filter(Ruangan::kode.eq(input.kode.clone()))
+        .filter(Ruangan::id.ne(id))
+        .exists()
+        .await?
+    {
+        return Err(galat_bisnis("Kode ruangan sudah dipakai."));
+    }
+
+    ruangan
+        .update()
+        .kode(input.kode)
+        .nama(input.nama)
+        .jenis_ruang(input.jenis_ruang)
+        .kelas(input.kelas)
+        .aktif(input.aktif.unwrap_or(true))
+        .await?;
+
+    Ok(())
+}
+
+/// Hapus ruangan; ditolak bila masih punya kamar.
+pub async fn hapus_ruangan(id: i64) -> laravel::Result<()> {
+    if Kamar::query()
+        .filter(Kamar::rawat_inap_ruangan_id.eq(id))
+        .exists()
+        .await?
+    {
+        return Err(galat_bisnis("Ruangan masih memiliki kamar dan tidak dapat dihapus."));
+    }
+
+    Ruangan::find_or_fail(id).await?.delete().await?;
+    Ok(())
+}
+
+/// Simpan kamar baru.
+pub async fn simpan_kamar(input: MasukanKamar) -> laravel::Result<()> {
+    create!(Kamar {
+        rawat_inap_ruangan_id: input.rawat_inap_ruangan_id,
+        nama_kamar: input.nama_kamar,
+        kelas: input.kelas,
+    })
+    .await?;
+
+    Ok(())
+}
+
+/// Ubah kamar.
+pub async fn ubah_kamar(id: i64, input: MasukanKamar) -> laravel::Result<()> {
+    Kamar::find_or_fail(id)
+        .await?
+        .update()
+        .rawat_inap_ruangan_id(input.rawat_inap_ruangan_id)
+        .nama_kamar(input.nama_kamar)
+        .kelas(input.kelas)
+        .await?;
+
+    Ok(())
+}
+
+/// Hapus kamar; ditolak bila masih punya tempat tidur.
+pub async fn hapus_kamar(id: i64) -> laravel::Result<()> {
+    if TempatTidur::query()
+        .filter(TempatTidur::rawat_inap_kamar_id.eq(id))
+        .exists()
+        .await?
+    {
+        return Err(galat_bisnis("Kamar masih memiliki tempat tidur dan tidak dapat dihapus."));
+    }
+
+    Kamar::find_or_fail(id).await?.delete().await?;
+    Ok(())
+}
+
+/// Simpan tempat tidur baru.
+pub async fn simpan_tempat_tidur(input: MasukanTempatTidur) -> laravel::Result<()> {
+    create!(TempatTidur {
+        rawat_inap_kamar_id: input.rawat_inap_kamar_id,
+        nama_tempat_tidur: input.nama_tempat_tidur,
+        status: input.status,
+        tarif_harian: input.tarif_harian.map(|v| Decimal::try_from(v).unwrap_or_default()),
+    })
+    .await?;
+
+    Ok(())
+}
+
+/// Ubah tempat tidur.
+pub async fn ubah_tempat_tidur(id: i64, input: MasukanTempatTidur) -> laravel::Result<()> {
+    TempatTidur::find_or_fail(id)
+        .await?
+        .update()
+        .rawat_inap_kamar_id(input.rawat_inap_kamar_id)
+        .nama_tempat_tidur(input.nama_tempat_tidur)
+        .status(input.status)
+        .tarif_harian(input.tarif_harian.map(|v| Decimal::try_from(v).unwrap_or_default()))
+        .await?;
+
+    Ok(())
+}
+
+/// Hapus tempat tidur; ditolak bila sedang terisi.
+pub async fn hapus_tempat_tidur(id: i64) -> laravel::Result<()> {
+    let tidur = TempatTidur::find_or_fail(id).await?;
+    if tidur.status == "terisi" {
+        return Err(galat_bisnis("Tempat tidur sedang terisi dan tidak dapat dihapus."));
+    }
+
+    tidur.delete().await?;
     Ok(())
 }

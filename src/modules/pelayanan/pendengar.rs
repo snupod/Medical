@@ -51,6 +51,27 @@ pub async fn pendaftaran_tercatat(
     )
     .await?;
 
+    // Baris kunjungan pelayanan dibuat di sini: seluruh halaman pemeriksaan
+    // mensyaratkannya, dan tidak ada jalur lain yang membuatnya.
+    if let Some(p) = crate::modules::pendaftaran::Pendaftaran::find(event.pendaftaran_id).await?
+        && !Pelayanan::query()
+            .filter(Pelayanan::nomor_register.eq(event.nomor_register.clone()))
+            .exists()
+            .await?
+        && let Some(tanggal) = event.tanggal.get(..10).and_then(|t| t.parse::<Date>().ok())
+    {
+        create!(Pelayanan {
+            nomor_rm: p.nomor_rm.clone(),
+            pasien_id: p.pasien_id.map(|id| id.to_string()).unwrap_or_default(),
+            nomor_register: event.nomor_register.clone(),
+            tanggal_kujungan: tanggal,
+            poli_id: p.poli_id.map(|id| id.to_string()).unwrap_or_default(),
+            dokter_id: p.dokter_id.map(|id| id.to_string()).unwrap_or_default(),
+            ..
+        })
+        .await?;
+    }
+
     Ok(())
 }
 

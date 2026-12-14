@@ -21,6 +21,7 @@ use super::anjungan;
 use super::finalisasi::{self, MasukanBatalFinal, MasukanFinal};
 use super::monitor;
 use super::online;
+use super::realtime;
 
 /// Halaman pendaftaran: data induk untuk form pasien dan pendaftarannya, seperti lama.
 pub async fn halaman(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
@@ -316,6 +317,20 @@ pub async fn halaman_monitor(Params(kategori): Params<String>) -> laravel::Resul
     ))
 }
 
+/// Aliran SSE layar monitor publik tanpa login; token instalasinya diperiksa di `realtime`.
+pub async fn aliran_monitor_publik(
+    Query(saringan): Query<realtime::SaringanAliran>,
+) -> laravel::Result<laravel::http::sse::EventStream> {
+    realtime::aliran_publik(saringan).await
+}
+
+/// Data papan antrian publik bertoken dengan nama pasien dibuang.
+pub async fn data_monitor_publik(
+    Query(saringan): Query<monitor::SaringanMonitor>,
+) -> laravel::Result<Json<Value>> {
+    Ok(Json(monitor::data_antrian_publik(&saringan).await?))
+}
+
 pub async fn data_antrian(_pengguna: Authenticated<User>, request: Request) -> laravel::Result<Json<Value>> {
     let saringan = request.query::<monitor::SaringanLoket>().await?;
 
@@ -581,6 +596,7 @@ fn routes_api_pendaftaran(route: &mut Router) {
         .middleware(Authenticate)
         .group(|route| {
             route.get("/data", papan);
+            route.get("/aliran", realtime::aliran);
             route.post("/", simpan);
             route.post("/hadir", hadir);
             route.post("/dokter/update", ubah_dokter);
@@ -631,6 +647,10 @@ fn routes_monitor(route: &mut Router) {
             .post("/reset-daily", reset_harian)
             .middleware(can("pendaftaran.update".to_owned()));
     });
+
+    // Aliran dan data monitor publik bertoken untuk layar TV tanpa login; muatannya tanpa nama pasien.
+    route.get("/monitor/aliran", aliran_monitor_publik);
+    route.get("/monitor/data", data_monitor_publik);
 
     route.get("/monitor/{kategori}", halaman_monitor);
 }

@@ -258,3 +258,91 @@ async fn peringatan_sdm_pegawai_tanpa_peringatan(app: Application) -> laravel::R
 
     Ok(())
 }
+
+/// Atur akses staff: modal membaca akun, posker, peran, dan izin efektifnya; menyimpan izin
+/// terpilih memberi override per akun, dan izin efektif akun itu berubah karenanya.
+#[laravel::test(app = aplikasi_uji)]
+#[allow(clippy::too_many_lines)]
+async fn sukses_sdm_pegawai_akses(app: Application) -> laravel::Result<()> {
+    let (induk, pengguna) = super::dukungan::siapkan("sdm-akses@example.com").await?;
+
+    app.post("/sdm/staff")
+        .acting_as(&pengguna)
+        .form(form_staff("Staff Akses", &induk))
+        .await
+        .assert_redirect();
+    let (staff, id_akun) = super::dukungan::staff_dengan_nama("Staff Akses").await?;
+
+    app.get(format!("/sdm/staff/{}/akses", staff.id))
+        .acting_as(&pengguna)
+        .await
+        .assert_ok()
+        .assert_json(json!({
+            "akun": { "id": id_akun, "email": surel("Staff Akses") },
+            "izin_efektif": [],
+        }));
+
+    app.post(format!("/sdm/staff/{}/akses", staff.id))
+        .acting_as(&pengguna)
+        .json(json!({ "izin": ["pasien.view", "sdm.view"] }))
+        .await
+        .assert_ok()
+        .assert_json(json!({ "ok": true }));
+
+    app.get(format!("/sdm/staff/{}/akses", staff.id))
+        .acting_as(&pengguna)
+        .await
+        .assert_ok()
+        .assert_json(json!({ "izin_efektif": ["pasien.view", "sdm.view"] }));
+
+    let boleh = app
+        .scope(async move || {
+            app::modules::akses::izin_pengguna(id_akun)
+                .await
+                .map(|izin| (izin.boleh("pasien.view"), izin.boleh("kasir.view")))
+        })
+        .await?;
+    assert_eq!(boleh, (true, false), "override berlaku pada rantai izin akunnya");
+
+    Ok(())
+}
+
+/// Nama izin yang tidak dikenal ditolak; akun tanpa izin staff ditolak 403 pada kedua rute.
+#[laravel::test(app = aplikasi_uji)]
+#[allow(clippy::too_many_lines)]
+async fn gagal_sdm_pegawai_akses_tidak_sah(app: Application) -> laravel::Result<()> {
+    let (induk, pengguna) = super::dukungan::siapkan("sdm-akses-tolak@example.com").await?;
+    let kasir = super::dukungan::pengguna_peran("Kasir", "sdm-kasir-akses@example.com").await?;
+
+    app.post("/sdm/staff")
+        .acting_as(&pengguna)
+        .form(form_staff("Staff Tolak", &induk))
+        .await
+        .assert_redirect();
+    let (staff, id_akun) = super::dukungan::staff_dengan_nama("Staff Tolak").await?;
+
+    app.post(format!("/sdm/staff/{}/akses", staff.id))
+        .acting_as(&pengguna)
+        .json(json!({ "izin": ["izin.palsu"] }))
+        .await
+        .assert_status(422)
+        .assert_json(json!({ "errors": { "izin": ["Izin izin.palsu tidak dikenal."] } }));
+
+    let jumlah: i64 = db::query!("SELECT COUNT(*) FROM user_permissions WHERE user_id = {id_akun}")
+        .scalar()
+        .await?
+        .expect("hitungan");
+    assert_eq!(jumlah, 0, "penolakan tidak menulis override apa pun");
+
+    app.get(format!("/sdm/staff/{}/akses", staff.id))
+        .acting_as(&kasir)
+        .await
+        .assert_forbidden();
+    app.post(format!("/sdm/staff/{}/akses", staff.id))
+        .acting_as(&kasir)
+        .json(json!({ "izin": ["pasien.view"] }))
+        .await
+        .assert_forbidden();
+
+    Ok(())
+}

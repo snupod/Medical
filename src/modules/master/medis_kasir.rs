@@ -18,6 +18,7 @@ pub struct BarisKategori {
 #[derive(serde::Serialize)]
 pub struct BarisTindakan {
     pub id: i64,
+    pub kode: String,
     pub nama: String,
     pub kategori: Option<i64>,
     pub tarif_perawat: f64,
@@ -46,6 +47,7 @@ pub async fn daftar_tindakan() -> laravel::Result<serde_json::Value> {
         .iter()
         .map(|t| BarisTindakan {
             id: t.id,
+            kode: t.kode.clone(),
             nama: t.nama.clone(),
             kategori: t.kategori_id,
             tarif_perawat: t.tarif_perawat.to_f64().unwrap_or(0.0),

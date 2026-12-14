@@ -170,6 +170,16 @@ pub async fn batalkan(operasi: Operasi, masukan: MasukanBatal) -> laravel::Resul
     Ok(operasi)
 }
 
+/// Daftar operasi terbaru lebih dahulu untuk halaman operasi.
+pub async fn daftar() -> laravel::Result<Vec<Operasi>> {
+    Ok(Operasi::query()
+        .order_by(Operasi::tanggal_mulai.desc())
+        .order_by(Operasi::id.desc())
+        .limit(50)
+        .get()
+        .await?)
+}
+
 /// Baris RL 4a: operasi selesai dalam rentang tanggal, kembalikan per operasi.
 pub async fn rl4_operasi(dari: &str, sampai: &str) -> laravel::Result<Value> {
     let awal = ke_waktu(&format!("{dari} 00:00:00"))?;

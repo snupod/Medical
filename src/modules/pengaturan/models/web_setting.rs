@@ -18,6 +18,7 @@ pub struct WebSetting {
     pub is_satusehat_active: bool,
     #[default]
     pub is_gudangutama_active: bool,
+    pub token_monitor: Option<String>,
     pub created_at: Option<Timestamp>,
     pub updated_at: Option<Timestamp>,
 }

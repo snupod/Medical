@@ -12,9 +12,9 @@ use laravel::validation::Valid;
 use serde_json::{Value, json};
 
 use crate::modules::akses::{User, can, pastikan_modul};
-use crate::modules::master::{Asuransi, Bank, Penjamin};
+use crate::modules::master::{Asuransi, Bank, Penjamin, Poli};
 
-use super::models::{BillingGabungan, KasirTutup, Piutang, Tagihan, VirtualAccount};
+use super::models::{BillingGabungan, Kasir, KasirDetail, KasirTutup, Piutang, Tagihan, VirtualAccount};
 use super::{bayar, billing, dana, tagihan, tutup};
 
 /// Halaman kasir: daftar faktur tercatat dengan saringnya. Daftar tindakan belum dibayar dan
@@ -49,12 +49,14 @@ pub async fn halaman(_pengguna: Authenticated<User>, Query(saringan): Query<baya
     Ok(inertia::render("module/kasir/index", props))
 }
 
-/// Halaman pembayaran satu faktur: rincian faktur tersimpan, data induk form, dan master
-/// tindakan tambahan dari modul master (`tindakanTambahan`, bentuk sama dengan halaman lama).
+/// Halaman pembayaran satu faktur: rincian faktur tersimpan, identitas pasien (`pasien`),
+/// data induk form, dan master tindakan tambahan dari modul master (`tindakanTambahan`,
+/// bentuk sama dengan halaman lama).
 pub async fn pembayaran(Params(kode_faktur): Params<String>) -> laravel::Result<Page> {
     let (faktur, rincian) = bayar::rincian_faktur(&kode_faktur).await?;
     let (penjamin, bank, asuransi) = data_induk().await?;
     let tindakan_tambahan = crate::modules::master::tindakan_tambahan().await?;
+    let identitas = identitas_pembayaran(&faktur, &kode_faktur, &rincian).await?;
     let mut props: Props = props! {};
     props.insert("title".to_owned(), Value::String("Detail Pembayaran Kasir".to_owned()));
     props.insert("kode_faktur".to_owned(), Value::String(kode_faktur));
@@ -63,9 +65,11 @@ pub async fn pembayaran(Params(kode_faktur): Params<String>) -> laravel::Result<
         faktur
             .as_ref()
             .and_then(|f| f.no_rawat.clone())
+            .or_else(|| rincian.first().and_then(|r| r.no_rawat.clone()))
             .map(Value::String)
             .unwrap_or(Value::Null),
     );
+    props.insert("pasien".to_owned(), identitas);
     props.insert("apotek".to_owned(), Value::Null);
     props.insert("apotekTabel".to_owned(), Value::Array(vec![]));
     props.insert("tindakan".to_owned(), Value::Null);
@@ -183,10 +187,22 @@ pub async fn halaman_tagihan(_pengguna: Authenticated<User>) -> laravel::Result<
         .limit(50)
         .get()
         .await?;
+    let daftar_dokter = crate::modules::sdm_payroll::Dokter::query()
+        .order_by(crate::modules::sdm_payroll::Dokter::nama)
+        .limit(200)
+        .get()
+        .await?;
     let mut props: Props = props! {};
     props.insert(
         "tagihans".to_owned(),
         serde_json::to_value(&tagihans).expect("tagihan terserialisasi"),
+    );
+    props.insert(
+        "dokters".to_owned(),
+        daftar_dokter
+            .iter()
+            .map(|d| json!({ "id": d.id, "nama": d.nama }))
+            .collect::<Vec<_>>(),
     );
     props.insert(
         "kunjungans".to_owned(),
@@ -471,6 +487,169 @@ async fn va_baca(va_id: i64) -> laravel::Result<VirtualAccount> {
         .first()
         .await?
         .ok_or_else(|| laravel::Error::msg("Virtual account tidak ditemukan."))
+}
+
+/// Identitas pasien untuk form pembayaran (`pasien_id`, `no_rm`, `nama`, `sex`, `usia`,
+/// `alamat`, `poli_id`, `poli`, `dokter_id`, `dokter`, `jenis_perawatan`, `penjamin_id`,
+/// `penjamin`): faktur kasir tersimpan, lalu faktur apotek, lalu kunjungan pada `no_rawat`
+/// rincian, lalu master pasien pada nomor rekam medis rincian. Kosong bila tak ditemukan.
+async fn identitas_pembayaran(
+    faktur: &Option<Kasir>,
+    kode_faktur: &str,
+    rincian: &[KasirDetail],
+) -> laravel::Result<Value> {
+    if let Some(f) = faktur {
+        return Ok(json!({
+            "pasien_id": f.pasien_id, "no_rm": f.no_rm, "nama": f.nama, "sex": f.sex,
+            "usia": f.usia, "alamat": f.alamat, "poli_id": f.poli_id, "poli": f.poli,
+            "dokter_id": f.dokter_id, "dokter": f.dokter,
+            "jenis_perawatan": f.jenis_perawatan, "penjamin_id": f.penjamin_id, "penjamin": f.penjamin,
+        }));
+    }
+    let apotek = crate::modules::apotek::Apotek::query()
+        .filter(crate::modules::apotek::Apotek::kode_faktur.eq(kode_faktur))
+        .first()
+        .await?;
+    if let Some(a) = &apotek {
+        return identitas_dari_apotek(a).await;
+    }
+    if let Some(no_rawat) = rincian.first().and_then(|r| r.no_rawat.as_deref())
+        && let Some(k) = crate::modules::pendaftaran::Pendaftaran::query()
+            .filter(crate::modules::pendaftaran::Pendaftaran::nomor_register.eq(no_rawat))
+            .first()
+            .await?
+    {
+        return identitas_dari_kunjungan(&k).await;
+    }
+    identitas_dari_rincian(rincian).await
+}
+
+/// Identitas dari faktur apotek beserta master pasiennya untuk sex/usia.
+async fn identitas_dari_apotek(a: &crate::modules::apotek::Apotek) -> laravel::Result<Value> {
+    let pasien = pasien_dari(a.pasien_id, a.no_rm.as_deref()).await?;
+    Ok(identitas_json(
+        a.pasien_id.or_else(|| pasien.as_ref().map(|p| p.id)),
+        a.no_rm
+            .clone()
+            .or_else(|| pasien.as_ref().map(|p| p.no_rm.clone()))
+            .unwrap_or_default(),
+        a.nama.clone(),
+        pasien.as_ref(),
+        a.alamat
+            .clone()
+            .or_else(|| pasien.as_ref().and_then(|p| p.alamat.clone())),
+        a.poli_id,
+        a.poli.clone().unwrap_or_default(),
+        a.dokter_id,
+        a.dokter.clone(),
+        a.jenis_rawat.clone(),
+        a.penjamin_id,
+        a.penjamin.clone(),
+    ))
+}
+
+/// Identitas dari master pasien pada nomor rekam medis rincian pertama.
+async fn identitas_dari_rincian(rincian: &[KasirDetail]) -> laravel::Result<Value> {
+    let no_rm = rincian.first().map(|r| r.no_rm.clone()).unwrap_or_default();
+    let pasien = pasien_dari(None, Some(&no_rm)).await?;
+    Ok(identitas_json(
+        pasien.as_ref().map(|p| p.id),
+        no_rm,
+        pasien.as_ref().map(|p| p.nama.clone()).unwrap_or_default(),
+        pasien.as_ref(),
+        pasien.as_ref().and_then(|p| p.alamat.clone()),
+        None,
+        String::new(),
+        None,
+        None,
+        "RAWAT JALAN".to_owned(),
+        None,
+        String::new(),
+    ))
+}
+
+/// Identitas dari kunjungan pendaftaran beserta master pasien/poli/dokter/penjaminnya.
+async fn identitas_dari_kunjungan(k: &crate::modules::pendaftaran::Pendaftaran) -> laravel::Result<Value> {
+    let pasien = pasien_dari(k.pasien_id, Some(&k.nomor_rm)).await?;
+    let poli = match k.poli_id {
+        Some(id) => Poli::find(id).await?.map(|p| p.nama),
+        None => None,
+    };
+    let dokter = match k.dokter_id {
+        Some(id) => crate::modules::sdm_payroll::Dokter::find(id).await?.map(|d| d.nama),
+        None => None,
+    };
+    let penjamin = match k.Penjamin {
+        Some(id) => Penjamin::find(id).await?.map(|p| p.nama),
+        None => None,
+    };
+    Ok(identitas_json(
+        k.pasien_id.or_else(|| pasien.as_ref().map(|p| p.id)),
+        pasien
+            .as_ref()
+            .map(|p| p.no_rm.clone())
+            .unwrap_or_else(|| k.nomor_rm.clone()),
+        pasien.as_ref().map(|p| p.nama.clone()).unwrap_or_default(),
+        pasien.as_ref(),
+        pasien.as_ref().and_then(|p| p.alamat.clone()),
+        k.poli_id,
+        poli.unwrap_or_default(),
+        k.dokter_id,
+        dokter,
+        k.perawatan.clone().unwrap_or_else(|| "RAWAT JALAN".to_owned()),
+        k.Penjamin,
+        penjamin.unwrap_or_default(),
+    ))
+}
+
+/// Pasien dari id bila ada, lalu dari nomor rekam medis.
+async fn pasien_dari(id: Option<i64>, no_rm: Option<&str>) -> laravel::Result<Option<crate::modules::pasien::Pasien>> {
+    if let Some(id) = id {
+        return crate::modules::pasien::Pasien::find(id).await;
+    }
+    match no_rm.filter(|s| !s.is_empty()) {
+        Some(no_rm) => {
+            let pasien = crate::modules::pasien::Pasien::query()
+                .filter(crate::modules::pasien::Pasien::no_rm.eq(no_rm))
+                .first()
+                .await?;
+            Ok(pasien)
+        }
+        None => Ok(None),
+    }
+}
+
+/// Umur pasien dalam tahun penuh pada hari ini (zona aplikasi), mis. "35 th".
+fn usia_pasien(pasien: &crate::modules::pasien::Pasien) -> Option<String> {
+    let lahir = pasien.tanggal_lahir?;
+    let hari_ini = crate::kernel::waktu::tanggal(crate::adaptor::waktu::sekarang()).ok()?;
+    let tahun = lahir.until(hari_ini).ok()?.get_years();
+    (tahun >= 0).then(|| format!("{tahun} th"))
+}
+
+/// Satu identitas pembayaran sebagai JSON untuk prop `pasien`.
+#[allow(clippy::too_many_arguments)]
+fn identitas_json(
+    pasien_id: Option<i64>,
+    no_rm: String,
+    nama: String,
+    pasien: Option<&crate::modules::pasien::Pasien>,
+    alamat: Option<String>,
+    poli_id: Option<i64>,
+    poli: String,
+    dokter_id: Option<i64>,
+    dokter: Option<String>,
+    jenis_perawatan: String,
+    penjamin_id: Option<i64>,
+    penjamin: String,
+) -> Value {
+    json!({
+        "pasien_id": pasien_id, "no_rm": no_rm, "nama": nama,
+        "sex": pasien.and_then(|p| p.jenis_kelamin.clone()), "usia": pasien.and_then(usia_pasien),
+        "alamat": alamat, "poli_id": poli_id, "poli": poli,
+        "dokter_id": dokter_id, "dokter": dokter,
+        "jenis_perawatan": jenis_perawatan, "penjamin_id": penjamin_id, "penjamin": penjamin,
+    })
 }
 
 /// Data induk form pembayaran dari modul master.

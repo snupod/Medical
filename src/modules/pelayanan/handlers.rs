@@ -12,6 +12,7 @@ use serde_json::{Value, json};
 
 use crate::kernel::pelaku::Pelaku;
 use crate::modules::akses::{User, can, pastikan_modul};
+use crate::modules::pendaftaran::Pendaftaran;
 
 use super::{kunjungan, permintaan, rujukan, so_perawat, soap, soap_bidan, soap_dokter, visite};
 
@@ -58,6 +59,7 @@ pub async fn so_perawat_periksa(Params(norawat): Params<String>, request: Reques
     props.insert("pelayanan".to_owned(), nilai(&isi.pelayanan));
     props.insert("so_perawat".to_owned(), nilai(&isi.so_perawat));
     props.insert("norawat".to_owned(), json!(isi.norawat));
+    props.insert("pendaftaran_id".to_owned(), json!(pendaftaran_id(&isi.norawat).await?));
     props.insert("mode".to_owned(), json!(isi.mode));
     // Master GCS dan alergi dari modul `master`; halaman perawat tidak memakai HTT (sudah
     // dihilangkan frontend lama).
@@ -141,6 +143,7 @@ pub async fn soap_dokter_periksa(Params(norawat): Params<String>) -> laravel::Re
         nilai(&isi.existing_odontogram_data),
     );
     props.insert("norawat".to_owned(), json!(isi.norawat));
+    props.insert("pendaftaran_id".to_owned(), json!(pendaftaran_id(&isi.norawat).await?));
     // Master dropdown dari modul `master`: ICD, GCS, alergi, tindakan, diet, HTT, dan
     // penggunaan obat.
     props.insert("icd10".to_owned(), isi.icd10);
@@ -223,6 +226,7 @@ pub async fn soap_bidan_periksa(Params(norawat): Params<String>) -> laravel::Res
     props.insert("tindakan_list_saved".to_owned(), json!(isi.tindakan_list_saved));
     props.insert("obat_saved".to_owned(), nilai(&isi.obat_saved));
     props.insert("norawat".to_owned(), json!(isi.norawat));
+    props.insert("pendaftaran_id".to_owned(), json!(pendaftaran_id(&isi.norawat).await?));
     // Master dropdown diet, HTT, dan penggunaan obat dari modul `master`.
     props.insert("jenis_diet".to_owned(), isi.jenis_diet);
     props.insert("makanan".to_owned(), isi.makanan);
@@ -513,6 +517,16 @@ pub async fn visite_batal(Params(id): Params<i64>) -> laravel::Result<Redirect> 
         Ok(()) => Ok(Redirect::back().with("success", "Visite dibatalkan.")),
         Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
     }
+}
+
+/// Id kunjungan pada modul `pendaftaran` untuk `norawat`; `None` bila tidak ketemu.
+async fn pendaftaran_id(norawat: &str) -> laravel::Result<Option<i64>> {
+    let kunjungan = Pendaftaran::query()
+        .filter(Pendaftaran::nomor_register.eq(norawat))
+        .first()
+        .await?;
+
+    Ok(kunjungan.map(|k| k.id))
 }
 
 /// Serialisasi nilai prop yang pasti terserialisasi.

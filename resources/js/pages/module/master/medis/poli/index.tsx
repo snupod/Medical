@@ -1,4 +1,4 @@
-import { Form, Link, router, usePage } from '@inertiajs/react';
+import { Form, router, usePage } from '@inertiajs/react';
 import { useRef, useState } from 'react';
 
 import { isi, kamus } from '../../../../../bahasa';
@@ -167,79 +167,11 @@ export default function Poli({ polis, filters }: Props) {
                         })}
                     </span>
                     <span className="flex gap-1.5">
-                        {polis.current_page > 1 ? (
-                            <Link
-                                href={urlHalaman(1)}
-                                className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white p-2 text-stone-700 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                                aria-label={s.keAwal}
-                                title={s.keAwal}
-                            >
-                                <i className="fa-solid fa-angles-left text-sm" aria-hidden="true" />
-                            </Link>
-                        ) : (
-                            <span
-                                className="inline-flex items-center justify-center rounded-md border border-stone-200 bg-white p-2 text-stone-300 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-600"
-                                aria-disabled="true"
-                            >
-                                <i className="fa-solid fa-angles-left text-sm" aria-hidden="true" />
-                            </span>
-                        )}
-                        {polis.current_page > 1 ? (
-                            <Link
-                                href={urlHalaman(polis.current_page - 1)}
-                                className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white p-2 text-stone-700 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                                aria-label={s.sebelumnya}
-                                title={s.sebelumnya}
-                            >
-                                <i className="fa-solid fa-chevron-left text-sm" aria-hidden="true" />
-                            </Link>
-                        ) : (
-                            <span
-                                className="inline-flex items-center justify-center rounded-md border border-stone-200 bg-white p-2 text-stone-300 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-600"
-                                aria-disabled="true"
-                            >
-                                <i className="fa-solid fa-chevron-left text-sm" aria-hidden="true" />
-                            </span>
-                        )}
                         <NomorHalaman
                             aktif={polis.current_page}
                             total={polis.last_page}
                             onPilih={(n) => router.visit(urlHalaman(n))}
                         />
-                        {polis.current_page < polis.last_page ? (
-                            <Link
-                                href={urlHalaman(polis.current_page + 1)}
-                                className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white p-2 text-stone-700 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                                aria-label={s.berikutnya}
-                                title={s.berikutnya}
-                            >
-                                <i className="fa-solid fa-chevron-right text-sm" aria-hidden="true" />
-                            </Link>
-                        ) : (
-                            <span
-                                className="inline-flex items-center justify-center rounded-md border border-stone-200 bg-white p-2 text-stone-300 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-600"
-                                aria-disabled="true"
-                            >
-                                <i className="fa-solid fa-chevron-right text-sm" aria-hidden="true" />
-                            </span>
-                        )}
-                        {polis.current_page < polis.last_page ? (
-                            <Link
-                                href={urlHalaman(polis.last_page)}
-                                className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white p-2 text-stone-700 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                                aria-label={s.keAkhir}
-                                title={s.keAkhir}
-                            >
-                                <i className="fa-solid fa-angles-right text-sm" aria-hidden="true" />
-                            </Link>
-                        ) : (
-                            <span
-                                className="inline-flex items-center justify-center rounded-md border border-stone-200 bg-white p-2 text-stone-300 dark:border-stone-800 dark:bg-stone-900 dark:text-stone-600"
-                                aria-disabled="true"
-                            >
-                                <i className="fa-solid fa-angles-right text-sm" aria-hidden="true" />
-                            </span>
-                        )}
                     </span>
                 </div>
             </section>

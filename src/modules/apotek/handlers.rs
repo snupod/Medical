@@ -195,16 +195,47 @@ pub async fn resep_index(
     ))
 }
 
-/// Formulir resep baru: pilihan frekuensi aturan (master) dan dokter.
+/// Formulir resep baru: pilihan frekuensi aturan (master), dokter, pasien, dan kunjungan.
 pub async fn resep_buat(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
-    let mut props = props! {
+    let props = props! {
         "frekuensi_resep" => json!([]),
         "dokters" => dokter_json().await?,
+        "pasiens" => pasien_json().await?,
+        "pendaftarans" => pendaftaran_json().await?,
     };
-    // Titik kait: daftar kunjungan untuk picker episode menyusul bersama modul `pendaftaran`
-    // (F4-04), dan pilihan frekuensi aturan resep bersama data master `master` (F3).
-    props.insert("pendaftarans".to_owned(), json!([]));
     Ok(inertia::render("module/apotek/resep/create", props))
+}
+
+/// Pilihan pasien untuk pemilih resep: id, nama, dan nomor rekam medis.
+async fn pasien_json() -> laravel::Result<Vec<Value>> {
+    Ok(crate::modules::pasien::Pasien::query()
+        .order_by(crate::modules::pasien::Pasien::nama)
+        .limit(200)
+        .get()
+        .await?
+        .iter()
+        .map(|p| json!({ "id": p.id, "nama": p.nama, "no_rm": p.no_rm }))
+        .collect())
+}
+
+/// Pilihan kunjungan untuk pemilih episode resep: 50 terbaru beserta pasiennya.
+async fn pendaftaran_json() -> laravel::Result<Vec<Value>> {
+    Ok(crate::modules::pendaftaran::Pendaftaran::query()
+        .order_by(crate::modules::pendaftaran::Pendaftaran::id.desc())
+        .limit(50)
+        .get()
+        .await?
+        .iter()
+        .map(|k| {
+            json!({
+                "id": k.id,
+                "nomor_register": k.nomor_register,
+                "nomor_rm": k.nomor_rm,
+                "tanggal_kujungan": k.tanggal_kujungan,
+                "pasien_id": k.pasien_id,
+            })
+        })
+        .collect())
 }
 
 /// Simpan resep draf beserta peringatan tingkat pertamanya.
@@ -342,6 +373,24 @@ pub async fn api_kode_obat(
     Ok(Json(
         json!({ "kode": Value::Null, "harga": Value::Null, "sumber_harga": "dasar", "nomor_sk_margin": Value::Null, "tanggal_sk_margin": Value::Null }),
     ))
+}
+
+/// Saringan obat tersedia untuk pemilih resep SOAP.
+#[laravel::query]
+pub struct MasukanObatTersedia {
+    pub search: Option<String>,
+    pub limit: Option<u64>,
+}
+
+/// API obat tersedia untuk pemilih resep SOAP; limit bawaan 20, paling banyak 50.
+pub async fn api_obat_tersedia(
+    _pengguna: Authenticated<User>,
+    Query(input): Query<MasukanObatTersedia>,
+) -> laravel::Result<Json<Value>> {
+    let limit = input.limit.unwrap_or(20).min(50);
+    let rows = stok::tersedia(input.search.as_deref(), limit).await?;
+
+    Ok(Json(json!({ "success": true, "data": rows })))
 }
 
 /// Masukan pencarian harga; bentuknya sama dengan lama.
@@ -529,6 +578,7 @@ fn routes_api(route: &mut Router) {
         route.get("/BeliBebas", api_beli_bebas);
         route.get("/KodeFakturBeliBebas", api_kode_faktur_bebas);
         route.post("/kodeObat", api_kode_obat);
+        route.get("/obat-tersedia", api_obat_tersedia);
         route.post("/hargaBebas", api_kode_obat);
         route.get("/print-resep", api_print_resep);
     });

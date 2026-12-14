@@ -18,6 +18,9 @@ const PERUBAHAN: &[(&str, &str, &str)] = &[
     ("set_bpjs", "PASSWORD:teks", "password:teks"),
     ("set_bpjs", "SECRET_KEY:teks", "secret_key:teks"),
     ("set_bpjs", "USER_KEY:teks", "user_key:teks"),
+    // Token akses layar monitor publik dibuat sistem dan bisa diputar dari Pengaturan;
+    // tidak ada padanan di skema lama.
+    ("web_settings", "-", "token_monitor:teks"),
     // Kolom `users` berisi id pengguna, dan tanggal lahir layak disimpan sebagai tanggal, bukan teks.
     ("staff", "users:integer", "user_id:integer"),
     ("staff", "tanggal_lahir:teks", "tanggal_lahir:date"),

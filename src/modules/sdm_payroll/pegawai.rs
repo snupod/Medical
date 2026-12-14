@@ -126,6 +126,14 @@ pub struct Masukan {
     pub desa: Option<String>,
 }
 
+/// Masukan atur akses staff: daftar nama izin efektif (`domain.aksi`) yang dicentang.
+#[laravel::input]
+#[validate(anyone)]
+pub struct MasukanAkses {
+    #[validate(max_items(300))]
+    pub izin: Vec<String>,
+}
+
 impl Masukan {
     /// Kode wilayah dari masukan (boleh kode atau id); masukan kosong berarti kosong.
     async fn wilayah(&self) -> laravel::Result<[Option<String>; 4]> {

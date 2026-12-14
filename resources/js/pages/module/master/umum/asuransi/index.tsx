@@ -221,47 +221,7 @@ export default function Asuransi({ asuransis, banks }: Props) {
                 <div className="flex items-center justify-between border-t border-stone-200 px-4 py-3 text-sm text-stone-600 dark:border-stone-800 dark:text-stone-300">
                     <span>{isi(s.halamanDari, { a: halamanAman, b: totalHalaman, n: tampilAsuransi.length })}</span>
                     <span className="flex gap-1.5">
-                        <button
-                            type="button"
-                            className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white p-2 text-stone-700 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                            disabled={halamanAman <= 1}
-                            onClick={() => setHalaman(1)}
-                            aria-label={s.keAwal}
-                            title={s.keAwal}
-                        >
-                            <i className="fa-solid fa-angles-left text-sm" aria-hidden="true" />
-                        </button>
-                        <button
-                            type="button"
-                            className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white p-2 text-stone-700 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                            disabled={halamanAman <= 1}
-                            onClick={() => setHalaman((h) => Math.max(1, h - 1))}
-                            aria-label={s.sebelumnya}
-                            title={s.sebelumnya}
-                        >
-                            <i className="fa-solid fa-chevron-left text-sm" aria-hidden="true" />
-                        </button>
                         <NomorHalaman aktif={halamanAman} total={totalHalaman} onPilih={setHalaman} />
-                        <button
-                            type="button"
-                            className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white p-2 text-stone-700 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                            disabled={halamanAman >= totalHalaman}
-                            onClick={() => setHalaman((h) => Math.min(totalHalaman, h + 1))}
-                            aria-label={s.berikutnya}
-                            title={s.berikutnya}
-                        >
-                            <i className="fa-solid fa-chevron-right text-sm" aria-hidden="true" />
-                        </button>
-                        <button
-                            type="button"
-                            className="inline-flex items-center justify-center rounded-md border border-stone-300 bg-white p-2 text-stone-700 shadow-sm hover:bg-stone-50 disabled:cursor-not-allowed disabled:opacity-50 dark:border-stone-700 dark:bg-stone-800 dark:text-stone-200 dark:hover:bg-stone-700"
-                            disabled={halamanAman >= totalHalaman}
-                            onClick={() => setHalaman(totalHalaman)}
-                            aria-label={s.keAkhir}
-                            title={s.keAkhir}
-                        >
-                            <i className="fa-solid fa-angles-right text-sm" aria-hidden="true" />
-                        </button>
                     </span>
                 </div>
             </section>

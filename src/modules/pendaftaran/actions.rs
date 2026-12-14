@@ -25,6 +25,7 @@ use super::events::{PendaftaranDibatalkan, PendaftaranHadir, PendaftaranTercatat
 use super::kontrak::{PenyediaStatusKunjungan, StatusKunjungan};
 use super::models::Loket;
 use super::models::Pendaftaran;
+use super::realtime;
 
 /// Kunci pemberian nomor antrian: hitung dan tulis tidak boleh berlomba antar proses.
 const KUNCI_NOMOR: &str = "pendaftaran.antrian";
@@ -110,6 +111,8 @@ pub async fn simpan(input: MasukanSimpan) -> Result<KunjunganBaru, Galat> {
     if let Err(galat) = tercatat.dispatch().await {
         laravel::report(galat);
     }
+
+    realtime::kabarkan(&dibuat.tanggal_kujungan, "tercatat");
 
     Ok(KunjunganBaru {
         nomor_register: dibuat.nomor_register,
@@ -390,7 +393,7 @@ pub async fn papan(saringan: &SaringanPapan) -> laravel::Result<Value> {
     let hari = saringan
         .tanggal
         .as_deref()
-        .and_then(|t| jiff::civil::Date::strptime(t.trim(), "%Y-%m-%d").ok())
+        .and_then(|t| jiff::civil::Date::strptime("%Y-%m-%d", t.trim()).ok())
         .map(|tanggal| tanggal.to_string())
         .unwrap_or_else(hari_ini);
 
@@ -746,6 +749,8 @@ pub async fn hadir(pendaftaran_id: i64) -> Result<(), Galat> {
         laravel::report(galat);
     }
 
+    realtime::kabarkan(&baris.tanggal_kujungan, "hadir");
+
     Ok(())
 }
 
@@ -755,11 +760,14 @@ pub async fn ubah_dokter(pendaftaran_id: i64, dokter_id: i64) -> Result<(), Gala
     let mut baris = Pendaftaran::find_or_fail(pendaftaran_id)
         .await
         .map_err(dari_galat_framework)?;
+    let tanggal = baris.tanggal_kujungan.clone();
     baris
         .update()
         .dokter_id(Some(dokter_id))
         .await
         .map_err(dari_galat_framework)?;
+
+    realtime::kabarkan(&tanggal, "dokter");
 
     Ok(())
 }
@@ -772,12 +780,15 @@ pub async fn batal(pendaftaran_id: i64) -> Result<Option<Galat>, Galat> {
     };
 
     let nomor_register = baris.nomor_register.clone();
+    let tanggal = baris.tanggal_kujungan.clone();
     baris.delete().await.map_err(dari_galat_framework)?;
 
     let batal = PendaftaranDibatalkan { nomor_register };
     if let Err(galat) = batal.dispatch().await {
         laravel::report(galat);
     }
+
+    realtime::kabarkan(&tanggal, "batal");
 
     Ok(None)
 }
@@ -924,11 +935,16 @@ async fn jadwal_dan_id_dokter(poli_id: i64, hari: &str, jam: &str) -> laravel::R
     let jam_mulai = parse_jam(jam).unwrap_or(waktu);
     let jadwal: Vec<DokterJadwal> = DokterJadwal::query()
         .filter(DokterJadwal::hari.eq(hari.to_owned()))
-        .filter(DokterJadwal::jam_mulai.le(jam_mulai))
-        .filter(DokterJadwal::jam_selesai.ge(jam_mulai))
         .filter(DokterJadwal::aktif.eq(true))
         .get()
         .await?;
+    let jadwal: Vec<DokterJadwal> = jadwal
+        .into_iter()
+        .filter(|j| {
+            j.jam_mulai.is_some_and(|mulai| mulai <= jam_mulai)
+                && j.jam_selesai.is_some_and(|selesai| selesai >= jam_mulai)
+        })
+        .collect();
 
     let poli_dokter: Vec<Dokter> = Dokter::query()
         .filter(Dokter::poli.eq(poli_id.to_string()))
@@ -968,10 +984,10 @@ async fn pengguna_dokter_poli(id: &[i64]) -> laravel::Result<BTreeMap<i64, Strin
 
 /// Waktu dari teks jam seperti `08:30` atau `8:30:00`.
 fn parse_jam(jam: &str) -> Option<jiff::civil::Time> {
-    jiff::civil::Time::strptime(jam.trim(), "%H:%M").ok().or_else(|| {
-        jiff::civil::Time::strptime(jam.trim(), "%H:%M:%S")
+    jiff::civil::Time::strptime("%H:%M", jam.trim()).ok().or_else(|| {
+        jiff::civil::Time::strptime("%H:%M:%S", jam.trim())
             .ok()
-            .or_else(|| jiff::civil::Time::strptime(jam.trim(), "%H%M").ok())
+            .or_else(|| jiff::civil::Time::strptime("%H%M", jam.trim()).ok())
     })
 }
 

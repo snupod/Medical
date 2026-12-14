@@ -44,6 +44,7 @@ pub const DAFTAR: &[Modul] = &[
             "poskers",
             "role_has_permissions",
             "roles",
+            "user_permissions",
             "users",
         ],
         proses: &[

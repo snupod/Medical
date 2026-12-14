@@ -44,6 +44,18 @@ fn filters(saringan: &layanan::Saringan) -> Value {
     json!({ "q": saringan.q.clone().unwrap_or_default() })
 }
 
+/// Pilihan pasien untuk pemilih form.
+async fn pilihan_pasien() -> laravel::Result<Vec<Value>> {
+    Ok(crate::modules::pasien::Pasien::query()
+        .order_by(crate::modules::pasien::Pasien::nama)
+        .limit(200)
+        .get()
+        .await?
+        .iter()
+        .map(|p| json!({ "id": p.id, "nama": p.nama, "no_rm": p.no_rm }))
+        .collect())
+}
+
 /// Rute modul ini; urutan dan izinnya sama dengan aplikasi lama.
 pub fn routes(route: &mut Router) {
     routes_operasional(route);
@@ -550,9 +562,10 @@ pub async fn hapus_laundry(_pengguna: Authenticated<User>, Params(id): Params<i6
 /// Halaman penilaian ICU.
 pub async fn halaman_icu(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
     let (daftar, ruangs) = icu_hd::halaman_icu().await?;
+    let daftar_pasien = pilihan_pasien().await?;
     Ok(inertia::render(
         "module/icu/index",
-        props! { "daftar" => daftar, "ruangs" => ruangs },
+        props! { "daftar" => daftar, "ruangs" => ruangs, "pasiens" => daftar_pasien },
     ))
 }
 
@@ -569,9 +582,10 @@ pub async fn simpan_icu(
 /// Halaman jadwal HD.
 pub async fn halaman_hd(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
     let (daftar, ruangs) = icu_hd::halaman_hd().await?;
+    let daftar_pasien = pilihan_pasien().await?;
     Ok(inertia::render(
         "module/hd/index",
-        props! { "daftar" => daftar, "ruangs" => ruangs },
+        props! { "daftar" => daftar, "ruangs" => ruangs, "pasiens" => daftar_pasien },
     ))
 }
 
@@ -601,9 +615,10 @@ pub async fn batal_hd(_pengguna: Authenticated<User>, Params(id): Params<i64>) -
 
 /// Halaman fraksi radioterapi.
 pub async fn halaman_radioterapi(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    let daftar_pasien = pilihan_pasien().await?;
     Ok(inertia::render(
         "module/radioterapi/index",
-        props! { "daftar" => radio::halaman_radioterapi().await? },
+        props! { "daftar" => radio::halaman_radioterapi().await?, "pasiens" => daftar_pasien },
     ))
 }
 
@@ -633,9 +648,18 @@ pub async fn batal_radioterapi(_pengguna: Authenticated<User>, Params(id): Param
 
 /// Halaman surat visum forensik.
 pub async fn halaman_visum(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    let daftar_pasien = pilihan_pasien().await?;
+    let daftar_dokter: Vec<Value> = crate::modules::sdm_payroll::Dokter::query()
+        .order_by(crate::modules::sdm_payroll::Dokter::nama)
+        .limit(200)
+        .get()
+        .await?
+        .iter()
+        .map(|d| json!({ "id": d.id, "nama": d.nama }))
+        .collect();
     Ok(inertia::render(
         "module/forensik/index",
-        props! { "daftar" => radio::halaman_visum().await? },
+        props! { "daftar" => radio::halaman_visum().await?, "pasiens" => daftar_pasien, "dokters" => daftar_dokter },
     ))
 }
 
@@ -658,9 +682,10 @@ pub async fn finalkan_visum(_pengguna: Authenticated<User>, Params(id): Params<i
 
 /// Halaman antrean transplantasi.
 pub async fn halaman_transplantasi(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    let daftar_pasien = pilihan_pasien().await?;
     Ok(inertia::render(
         "module/transplantasi/index",
-        props! { "antreans" => transplantasi::halaman().await? },
+        props! { "antreans" => transplantasi::halaman().await?, "pasiens" => daftar_pasien },
     ))
 }
 

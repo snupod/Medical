@@ -141,6 +141,53 @@ pub async fn catat_kelahiran(masukan: MasukanKelahiran) -> laravel::Result<Kelah
     .map_err(dari_galat_framework)?)
 }
 
+/// Daftar pemeriksaan kehamilan terbaru lebih dahulu untuk halaman persalinan.
+pub async fn daftar_periksa() -> laravel::Result<Vec<ObstetriPemeriksaan>> {
+    Ok(ObstetriPemeriksaan::query()
+        .order_by(ObstetriPemeriksaan::created_at.desc())
+        .order_by(ObstetriPemeriksaan::id.desc())
+        .limit(50)
+        .get()
+        .await?)
+}
+
+/// Daftar persalinan terbaru lebih dahulu; tiap baris adalah objek JSON modelnya ditambah
+/// kunci `kelahirans` berisi bayi-bayi miliknya.
+pub async fn daftar_persalinan() -> laravel::Result<Vec<Value>> {
+    let persalinans: Vec<Persalinan> = Persalinan::query()
+        .order_by(Persalinan::tanggal_persalinan.desc())
+        .order_by(Persalinan::id.desc())
+        .limit(50)
+        .get()
+        .await?;
+    if persalinans.is_empty() {
+        return Ok(Vec::new());
+    }
+
+    let id_persalinan: Vec<i64> = persalinans.iter().map(|p| p.id).collect();
+    let mut per_persalinan: std::collections::BTreeMap<i64, Vec<Value>> = std::collections::BTreeMap::new();
+    for bayi in Kelahiran::query()
+        .filter(Kelahiran::persalinan_id.is_in(&id_persalinan))
+        .order_by(Kelahiran::id)
+        .get()
+        .await?
+    {
+        per_persalinan
+            .entry(bayi.persalinan_id)
+            .or_default()
+            .push(serde_json::to_value(&bayi).expect("kelahiran terserialisasi"));
+    }
+
+    Ok(persalinans
+        .iter()
+        .map(|p| {
+            let mut baris = serde_json::to_value(p).expect("persalinan terserialisasi");
+            baris["kelahirans"] = json!(per_persalinan.get(&p.id).cloned().unwrap_or_default());
+            baris
+        })
+        .collect())
+}
+
 /// Baris RL 4b: kelahiran dalam rentang tanggal persalinan, kembalikan per bayi.
 pub async fn rl4_kelahiran(dari: &str, sampai: &str) -> laravel::Result<Value> {
     let awal = waktu(&format!("{dari} 00:00:00"))?;

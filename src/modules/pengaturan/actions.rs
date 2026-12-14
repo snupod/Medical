@@ -65,6 +65,31 @@ pub async fn simpan_identitas(pengguna_id: i64, input: &Identitas) -> laravel::R
     .await
 }
 
+/// Buat atau putar token monitor publik pada satu baris `web_settings`; token lama langsung
+/// tidak berlaku. Sistem yang menghasilkan — tidak statik dan bisa diganti dari Pengaturan.
+pub async fn buat_token_monitor(pengguna_id: i64) -> laravel::Result<String> {
+    periksa_izin(pengguna_id, "settings.update").await?;
+
+    let token = format!(
+        "monitor-{}",
+        laravel::str::uuid().to_string().replace('-', "")
+    );
+
+    if let Some(mut pengaturan) = WebSetting::query().order_by(WebSetting::id).first().await? {
+        pengaturan
+            .update_values(values! { "token_monitor": Some(token.clone()) })
+            .await?;
+        return Ok(token);
+    }
+
+    create!(WebSetting {
+        token_monitor: Some(token.clone()),
+    })
+    .await?;
+
+    Ok(token)
+}
+
 /// Keadaan tiga tombol alih; bawaan `true` sebelum pengaturan pernah diisi (R-12).
 pub async fn keadaan_toggle(pengguna_id: i64) -> laravel::Result<KeadaanToggle> {
     periksa_izin(pengguna_id, "settings.view").await?;

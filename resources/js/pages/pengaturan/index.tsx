@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 
 import { isi, kamus } from '../../bahasa';
 
-import { btnDanger, btnPrimary, btnSecondary, Field, Flash, inputCls } from '../../components/Controls';
+import { btnDanger, btnPrimary, btnSecondary, Field, Flash, inputCls, ModalHapus } from '../../components/Controls';
 import AppLayout from '../../layouts/AppLayout';
 import type { SharedProps } from '../../types';
 
@@ -18,6 +18,7 @@ interface Identitas {
     is_bpjs_active: boolean;
     is_satusehat_active: boolean;
     is_gudangutama_active: boolean;
+    token_monitor?: string | null;
 }
 
 interface Bpjs {
@@ -132,6 +133,8 @@ export default function Pengaturan() {
     const [sehat, setSehat] = useState<Sehat | null>(null);
     const [databases, setDatabases] = useState<DatabaseLuar[]>([]);
     const [gudangDipilih, setGudangDipilih] = useState('');
+    const [konfirmasiToken, setKonfirmasiToken] = useState(false);
+    const [tersalin, setTersalin] = useState(false);
 
     const jalankan = async (aksi: () => Promise<string>) => {
         setSibuk(true);
@@ -221,6 +224,28 @@ export default function Pengaturan() {
         kantor_cabang: null,
     };
     const sehatKosong: Sehat = { org_id: '', client_id: '', client_secret: '' };
+    const buatUlangToken = () =>
+        jalankan(async () => {
+            const balasan = await api<{ message: string; data: { token_monitor: string } }>(
+                '/api/web-settings/token-monitor',
+                {},
+            );
+            setIdentitas((lama) => (lama ? { ...lama, token_monitor: balasan.data.token_monitor } : lama));
+            setTersalin(false);
+            return balasan.message;
+        });
+
+    const salinToken = async () => {
+        if (!identitas?.token_monitor) return;
+        try {
+            await navigator.clipboard.writeText(identitas.token_monitor);
+            setTersalin(true);
+            window.setTimeout(() => setTersalin(false), 2000);
+        } catch {
+            // Papan klip tidak tersedia; token tetap bisa disalin manual dari tampilan.
+        }
+    };
+
     const nilaiBpjs = bpjs ?? bpjsKosong;
     const nilaiSehat = sehat ?? sehatKosong;
 
@@ -343,6 +368,66 @@ export default function Pengaturan() {
                     </div>
                 ) : null}
             </section>
+
+            <section className="mt-6 rounded-lg border border-stone-200 bg-white p-5 shadow-sm dark:border-stone-800 dark:bg-stone-900">
+                <h2 className="flex items-center gap-2 font-semibold">
+                    <i className="fa-solid fa-key text-teal-600" aria-hidden="true" />
+                    {s.tokenMonitor}
+                </h2>
+                {identitas?.token_monitor ? (
+                    <>
+                        <div className="mt-4 flex flex-wrap items-center gap-2">
+                            <code className="min-w-0 flex-1 truncate rounded-md bg-stone-100 px-3 py-2 font-mono text-sm dark:bg-stone-800">
+                                {identitas.token_monitor}
+                            </code>
+                            <button type="button" className={btnSecondary} onClick={() => void salinToken()}>
+                                <i className={`fa-solid ${tersalin ? 'fa-check' : 'fa-copy'}`} aria-hidden="true" />
+                                {tersalin ? s.tersalin : s.salinToken}
+                            </button>
+                            <button
+                                type="button"
+                                className={btnDanger}
+                                disabled={sibuk}
+                                onClick={() => setKonfirmasiToken(true)}
+                            >
+                                <i className="fa-solid fa-rotate" aria-hidden="true" />
+                                {s.buatUlangToken}
+                            </button>
+                        </div>
+                        <div className="mt-3 space-y-1 font-mono text-xs break-all text-stone-500">
+                            <p>/monitor/pendaftaran?token={identitas.token_monitor}</p>
+                            <p>/monitor/perawat?token={identitas.token_monitor}</p>
+                            <p>/monitor/dokter?token={identitas.token_monitor}</p>
+                        </div>
+                    </>
+                ) : (
+                    <>
+                        <p className="mt-3 text-sm text-stone-500">{s.belumAdaToken}</p>
+                        <button
+                            type="button"
+                            className={`${btnPrimary} mt-4`}
+                            disabled={sibuk}
+                            onClick={() => setKonfirmasiToken(true)}
+                        >
+                            <i className="fa-solid fa-key" aria-hidden="true" />
+                            {s.buatToken}
+                        </button>
+                    </>
+                )}
+            </section>
+
+            <ModalHapus
+                terbuka={konfirmasiToken}
+                judul={s.buatUlangToken}
+                keterangan={s.tokenMonitorPeringatan}
+                labelBatal={s.batal}
+                labelHapus={s.buatUlangToken}
+                onBatal={() => setKonfirmasiToken(false)}
+                onYa={() => {
+                    setKonfirmasiToken(false);
+                    void buatUlangToken();
+                }}
+            />
 
             <section className="mt-6 rounded-lg border border-stone-200 bg-white p-5 shadow-sm">
                 <h2 className="font-semibold">{s.kredensialBpjs}</h2>

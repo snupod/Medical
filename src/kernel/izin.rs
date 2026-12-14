@@ -33,6 +33,16 @@ impl IzinPengguna {
         self.izin.contains(nama)
     }
 
+    /// Beri satu izin tambahan di luar peran (override per pengguna di modul `akses`).
+    pub fn beri(&mut self, nama: impl Into<String>) {
+        self.izin.insert(nama.into());
+    }
+
+    /// Cabut satu izin yang datang dari peran (override per pengguna di modul `akses`).
+    pub fn cabut(&mut self, nama: &str) {
+        self.izin.remove(nama);
+    }
+
     /// Nama peran yang dipegang, berurutan seperti diberikan.
     pub fn peran(&self) -> &[String] {
         &self.peran

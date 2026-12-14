@@ -21,12 +21,30 @@ use super::models::{AntrianPasien, Loket, Pendaftaran};
 /// Kunci pembuatan nomor rekam medis dari halaman online.
 const KUNCI_NOMOR_RM: &str = "pendaftaran.online.nomor_rm";
 
-/// Halaman pendaftaran online: pilihan kelamin, golongan darah, dan pernikahan.
+/// Halaman pendaftaran online: pilihan kelamin, golongan darah, pernikahan, poli, dan dokter.
+/// Poli serta dokter ikut disertakan karena halaman publik tidak dapat memakai endpoint
+/// dropdown yang terautentikasi.
 pub async fn halaman() -> laravel::Result<Value> {
     Ok(json!({
         "kelamin": Kelamin::query().order_by(Kelamin::id).get().await?,
         "goldar": Goldar::query().order_by(Goldar::id).get().await?,
         "pernikahan": Pernikahan::query().order_by(Pernikahan::id).get().await?,
+        "polis": Poli::query()
+            .order_by(Poli::nama)
+            .limit(100)
+            .get()
+            .await?
+            .iter()
+            .map(|p| json!({ "id": p.id, "nama": p.nama, "kode": p.kode }))
+            .collect::<Vec<_>>(),
+        "dokters": Dokter::query()
+            .order_by(Dokter::nama)
+            .limit(200)
+            .get()
+            .await?
+            .iter()
+            .map(|d| json!({ "id": d.id, "nama": d.nama, "poli": d.poli }))
+            .collect::<Vec<_>>(),
     }))
 }
 
@@ -147,6 +165,8 @@ async fn catat_pendaftaran_online(
         final_hasil_tanggal: None,
     })
     .await?;
+
+    super::realtime::kabarkan(&input.tanggal.to_string(), "tercatat");
 
     Ok(())
 }

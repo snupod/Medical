@@ -100,6 +100,37 @@ pub async fn halaman() -> laravel::Result<(Vec<BarisStok>, Vec<Value>)> {
     Ok((baris, stok_klinik().await))
 }
 
+/// Obat tersedia untuk pemilih resep: batch stok diagregasi per nama+kode, qty dijumlahkan,
+/// satuan diambil dari baris pertama. `limit` adalah batas baris batch dari pemanggil.
+pub async fn tersedia(search: Option<&str>, limit: u64) -> laravel::Result<Vec<Value>> {
+    let mut kueri = StokApotek::query().order_by(StokApotek::nama_obat);
+    if let Some(kata) = search.map(str::trim).filter(|k| !k.is_empty()) {
+        kueri = kueri.filter(StokApotek::nama_obat.like(format!("%{kata}%")));
+    }
+    let batch: Vec<StokApotek> = kueri.limit(limit).get().await?;
+
+    let mut baris: Vec<Value> = Vec::new();
+    for s in &batch {
+        let qty = s.qty.to_f64().unwrap_or(0.0);
+        if let Some(ada) = baris.iter_mut().find(|b| {
+            b["kode_obat"].as_str() == Some(s.kode_obat.as_str())
+                && b["nama_obat"].as_str() == Some(s.nama_obat.as_str())
+        }) {
+            let jumlah = ada["qty"].as_f64().unwrap_or(0.0) + qty;
+            ada["qty"] = json!(jumlah);
+        } else {
+            baris.push(json!({
+                "kode_obat": s.kode_obat,
+                "nama_obat": s.nama_obat,
+                "qty": qty,
+                "satuan": s.satuan,
+            }));
+        }
+    }
+
+    Ok(baris)
+}
+
 /// Stok klinik yang bisa ditambah ke apotek: daftar obat klinik dari API publik modul
 /// `gudang`; kosong bila `gudang` menolak (perilaku titik kait yang aman).
 async fn stok_klinik() -> Vec<Value> {

@@ -17,6 +17,7 @@ interface Props {
 export default function Error({ error }: Props) {
     const s = kamus[usePage<SharedProps>().props.tampilan.bahasa];
     const teks = {
+        401: { judul: s.err401Judul, keterangan: s.err401Ket },
         403: { judul: s.err403Judul, keterangan: s.err403Ket },
         404: { judul: s.err404Judul, keterangan: s.err404Ket },
         419: { judul: s.err419Judul, keterangan: s.err419Ket },

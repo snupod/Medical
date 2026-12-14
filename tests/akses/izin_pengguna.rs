@@ -5,7 +5,9 @@ use std::collections::BTreeSet;
 
 use app::kernel::kontrak::PenyediaPosker;
 use app::kernel::peran_izin;
-use app::modules::akses::{Permission, Posker, Role, User, izin_pengguna, periksa_izin};
+use app::modules::akses::{
+    Permission, Posker, Role, User, izin_dasar_pengguna, izin_pengguna, periksa_izin, simpan_override_izin,
+};
 use app::modules::sdm_payroll::{Dokter, Staff};
 use app::testing::hitung_query;
 use laravel::db::{self, values};
@@ -231,7 +233,7 @@ async fn sukses_akses_izin_pengguna(app: Application) -> laravel::Result<()> {
 }
 
 /// Pemuatan sekali per permintaan: dua kali meminta izin pengguna yang sama tetap satu kueri
-/// pencarian posisi kerja dan satu kueri peran dan izinnya.
+/// pencarian posisi kerja, satu kueri peran dan izinnya, dan satu kueri override akunnya.
 #[laravel::test]
 async fn sukses_akses_izin_pengguna_sekali_per_permintaan(app: Application) -> laravel::Result<()> {
     app.seed(app::seeders::database).await;
@@ -242,8 +244,8 @@ async fn sukses_akses_izin_pengguna_sekali_per_permintaan(app: Application) -> l
     izin_pengguna(id).await?;
     assert_eq!(
         hitung.total(),
-        2,
-        "dua kueri: cari posisi kerja, lalu peran dan izinnya"
+        3,
+        "tiga kueri: cari posisi kerja, peran dan izinnya, lalu override akun"
     );
 
     // Pengguna lain punya temboloknya sendiri.
@@ -446,6 +448,78 @@ async fn sukses_akses_izin_pengguna_peran_kustom_hanya_domainnya(app: Applicatio
     assert_eq!(izin.peran(), ["Kasir Terbatas"]);
     let pegangan: BTreeSet<&str> = izin.daftar().collect();
     assert_eq!(pegangan, BTreeSet::from(["kasir.view"]));
+    Ok(())
+}
+
+/// Override akun mengubah izin efektif: izin di luar dasar diberi, izin dasar ditolak;
+/// menyimpan izin dasar kembali melapas seluruh override.
+#[laravel::test]
+async fn sukses_akses_izin_pengguna_override(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let id = pegawai_dengan_peran(&["Kasir"], "override@example.com").await?;
+    let dasar = izin_dasar_pengguna(id).await?;
+
+    let mut efektif: Vec<String> = dasar
+        .iter()
+        .filter(|nama| *nama != "kasir.transaksi")
+        .cloned()
+        .collect();
+    efektif.push("sdm.view".to_owned());
+    simpan_override_izin(id, &efektif).await?;
+
+    let jumlah: i64 = db::query!("SELECT COUNT(*) FROM user_permissions WHERE user_id = {id}")
+        .scalar()
+        .await?
+        .expect("hitungan");
+    assert_eq!(jumlah, 2, "satu beri (sdm.view) dan satu tolak (kasir.transaksi)");
+
+    let hasil = app
+        .scope(async move || {
+            izin_pengguna(id)
+                .await
+                .map(|izin| izin.daftar().map(ToOwned::to_owned).collect::<Vec<_>>())
+        })
+        .await?;
+    let mut harapan_efektif = efektif.clone();
+    harapan_efektif.sort();
+    assert_eq!(hasil, harapan_efektif);
+
+    simpan_override_izin(id, &dasar).await?;
+    let jumlah: i64 = db::query!("SELECT COUNT(*) FROM user_permissions WHERE user_id = {id}")
+        .scalar()
+        .await?
+        .expect("hitungan");
+    assert_eq!(jumlah, 0, "izin dasar persis berarti tanpa override");
+
+    let kembali = app
+        .scope(async move || {
+            izin_pengguna(id)
+                .await
+                .map(|izin| izin.daftar().map(ToOwned::to_owned).collect::<Vec<_>>())
+        })
+        .await?;
+    assert_eq!(kembali, dasar);
+
+    Ok(())
+}
+
+/// Nama izin yang tidak dikenal pada penyimpanan override ditolak tanpa menulis apa pun.
+#[laravel::test]
+async fn gagal_akses_izin_pengguna_override_izin_tak_dikenal(app: Application) -> laravel::Result<()> {
+    app.seed(app::seeders::database).await;
+    let id = pegawai_dengan_peran(&["Kasir"], "override-tolak@example.com").await?;
+
+    let galat = simpan_override_izin(id, &["izin.palsu".to_owned()])
+        .await
+        .expect_err("harusnya ditolak");
+    assert!(galat.to_string().contains("tidak dikenal"), "{galat}");
+
+    let jumlah: i64 = db::query!("SELECT COUNT(*) FROM user_permissions WHERE user_id = {id}")
+        .scalar()
+        .await?
+        .expect("hitungan");
+    assert_eq!(jumlah, 0);
+
     Ok(())
 }
 

@@ -86,6 +86,7 @@ fn prop_identitas(pengaturan: &WebSetting) -> serde_json::Value {
         "is_bpjs_active": pengaturan.is_bpjs_active,
         "is_satusehat_active": pengaturan.is_satusehat_active,
         "is_gudangutama_active": pengaturan.is_gudangutama_active,
+        "token_monitor": pengaturan.token_monitor,
     })
 }
 
@@ -191,6 +192,24 @@ pub async fn atur_ulang_gudang(
     })))
 }
 
+/// Buat ulang token monitor publik; token lama langsung tidak berlaku (izin di aksi).
+pub async fn buat_token_monitor(
+    pengguna: Authenticated<User>,
+    request: Request,
+) -> laravel::Result<Json<serde_json::Value>> {
+    let bahasa = crate::adaptor::bahasa::dari_request(&request);
+    let token = actions::buat_token_monitor(pengguna.id).await?;
+
+    Ok(Json(json!({
+        "success": true,
+        "message": bahasa.pilih(
+            "Token monitor berhasil dibuat ulang!",
+            "Monitor token regenerated successfully!"
+        ),
+        "data": { "token_monitor": token },
+    })))
+}
+
 /// Halaman pengaturan; dijaga autentikasi dan izin `settings.view`.
 pub async fn halaman(_pengguna: Authenticated<User>) -> Page {
     inertia::render("pengaturan/index", props! {})
@@ -216,6 +235,7 @@ pub fn routes(route: &mut Router) {
             route.post("/set-bpjs", simpan_bpjs);
             route.post("/set-satusehat", simpan_sehat);
             route.post("/set-active-gudang", pilih_gudang);
+            route.post("/token-monitor", buat_token_monitor);
             route.post("/reset-active-gudang", atur_ulang_gudang);
         });
 }

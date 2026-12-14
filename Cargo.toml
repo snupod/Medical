@@ -26,6 +26,8 @@ serde = { version = "1.0.229", features = ["derive"] }
 serde_json = "1"
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", default-features = false, features = ["registry"] }
+# Siaran perubahan papan pendaftaran ke koneksi SSE dalam proses.
+tokio = { version = "1", features = ["sync"] }
 
 [dev-dependencies]
 

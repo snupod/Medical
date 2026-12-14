@@ -46,6 +46,25 @@ fn sukses_izin_pengguna_periksa_menerima_izin_yang_dipegang() {
     assert_eq!(periksa(&izin, "kasir.view"), Ok(()));
 }
 
+/// Override per pengguna: izin di luar peran bisa diberi, izin dari peran bisa dicabut,
+/// tanpa mengubah daftar perannya.
+#[test]
+fn sukses_izin_pengguna_override_beri_dan_cabut() {
+    let mut izin = IzinPengguna::baru([(
+        "Kasir".to_owned(),
+        vec!["kasir.view".to_owned(), "kasir.transaksi".to_owned()],
+    )]);
+
+    izin.beri("pasien.view");
+    izin.cabut("kasir.transaksi");
+
+    assert!(izin.boleh("pasien.view"));
+    assert!(!izin.boleh("kasir.transaksi"));
+    assert!(izin.boleh("kasir.view"));
+    assert_eq!(izin.peran(), ["Kasir"]);
+    assert_eq!(izin.daftar().collect::<Vec<_>>(), ["kasir.view", "pasien.view"]);
+}
+
 #[test]
 fn gagal_izin_pengguna_periksa_menolak_tanpa_izin() {
     let izin = IzinPengguna::default();

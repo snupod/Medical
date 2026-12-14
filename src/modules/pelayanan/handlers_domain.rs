@@ -10,6 +10,8 @@ use serde_json::json;
 
 use crate::modules::akses::{User, can};
 
+use std::collections::BTreeMap;
+
 use super::models::{AuditBundle, AuditBundleItem, Cppt, Operasi, Triase};
 use super::{audit, bedah, cppt, obstetri, penilaian, surat, triase};
 
@@ -223,8 +225,151 @@ fn balas<T: serde::Serialize>(hasil: laravel::Result<T>, pesan: &str) -> laravel
     }
 }
 
+/// Kandidat kunjungan hari ini untuk form triase/persalinan: id pendaftaran beserta
+/// nomor register dan nama pasiennya.
+async fn kandidat_kunjungan() -> laravel::Result<Vec<serde_json::Value>> {
+    use crate::modules::pendaftaran::Pendaftaran;
+
+    let hari = crate::kernel::waktu::tanggal(crate::adaptor::waktu::sekarang())
+        .expect("zona Jakarta")
+        .to_string();
+    let semua = Pendaftaran::query()
+        .with(Pendaftaran::pasien)
+        .order_by(Pendaftaran::created_at.desc())
+        .limit(200)
+        .get()
+        .await?;
+
+    Ok(semua
+        .iter()
+        .filter(|p| p.tanggal_kujungan.starts_with(&hari))
+        .take(100)
+        .map(|p| {
+            json!({
+                "id": p.id,
+                "nomor_register": p.nomor_register,
+                "nomor_rm": p.nomor_rm,
+                "nama": p.pasien.try_loaded().and_then(Option::as_ref).map(|x| x.nama.clone()).unwrap_or_default(),
+                "perawatan": p.perawatan,
+            })
+        })
+        .collect())
+}
+
+/// Peta id pendaftaran ke (nama pasien, nomor register) untuk pengayaan daftar.
+async fn peta_kunjungan(ids: &[i64]) -> BTreeMap<i64, (String, String)> {
+    use crate::modules::pendaftaran::Pendaftaran;
+
+    if ids.is_empty() {
+        return BTreeMap::new();
+    }
+    match Pendaftaran::query()
+        .with(Pendaftaran::pasien)
+        .filter(Pendaftaran::id.is_in(ids))
+        .get()
+        .await
+    {
+        Ok(baris) => baris
+            .iter()
+            .map(|p| {
+                (
+                    p.id,
+                    (
+                        p.pasien
+                            .try_loaded()
+                            .and_then(Option::as_ref)
+                            .map(|x| x.nama.clone())
+                            .unwrap_or_default(),
+                        p.nomor_register.clone(),
+                    ),
+                )
+            })
+            .collect(),
+        Err(_) => BTreeMap::new(),
+    }
+}
+
+/// Pilihan pendaftaran terbaru untuk pemilih halaman operasi/obstetri/triase:
+/// `{id, nomor_register, pasien: {id, nama, no_rm} | null}`.
+async fn pilihan_pendaftaran() -> laravel::Result<Vec<serde_json::Value>> {
+    use crate::modules::pendaftaran::Pendaftaran;
+
+    let semua = Pendaftaran::query()
+        .with(Pendaftaran::pasien)
+        .order_by(Pendaftaran::created_at.desc())
+        .order_by(Pendaftaran::id.desc())
+        .limit(50)
+        .get()
+        .await?;
+
+    Ok(semua
+        .iter()
+        .map(|p| {
+            json!({
+                "id": p.id,
+                "nomor_register": p.nomor_register,
+                "pasien": p.pasien.try_loaded().and_then(Option::as_ref).map(|x| json!({
+                    "id": x.id,
+                    "nama": x.nama,
+                    "no_rm": x.no_rm,
+                })),
+            })
+        })
+        .collect())
+}
+
+/// Halaman triase IGD: daftar triase apa adanya dan pemilih pendaftaran.
+/// Prop `kunjungan` lama dipertahankan untuk halaman sebelumnya.
+pub async fn triase_halaman(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    let mut props: Props = props! {};
+    props.insert("daftar".to_owned(), triase::daftar(None).await?);
+    props.insert("pendaftarans".to_owned(), json!(pilihan_pendaftaran().await?));
+    props.insert("kunjungan".to_owned(), json!(kandidat_kunjungan().await?));
+    Ok(inertia::render("module/igd/triase/index", props))
+}
+
+/// Halaman persalinan obstetri: pemeriksaan, persalinan beserta kelahirannya, dan pemilih
+/// pendaftaran. Tiap persalinan juga diperkaya `nama_pasien`, `nomor_register`, dan
+/// `jumlah_bayi` seperti halaman sebelumnya; prop `kunjungan` lama dipertahankan.
+pub async fn obstetri_halaman(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    let mentah = obstetri::daftar_persalinan().await?;
+    let ids: Vec<i64> = mentah.iter().filter_map(|b| b["pendaftaran_id"].as_i64()).collect();
+    let peta = peta_kunjungan(&ids).await;
+    let daftar: Vec<serde_json::Value> = mentah
+        .into_iter()
+        .map(|mut b| {
+            let (nama, nomor) = b["pendaftaran_id"]
+                .as_i64()
+                .and_then(|id| peta.get(&id).cloned())
+                .unwrap_or_default();
+            b["nama_pasien"] = json!(nama);
+            b["nomor_register"] = json!(nomor);
+            b["jumlah_bayi"] = json!(b["kelahirans"].as_array().map_or(0, Vec::len));
+            b
+        })
+        .collect();
+
+    let mut props: Props = props! {};
+    props.insert(
+        "periksas".to_owned(),
+        serde_json::to_value(&obstetri::daftar_periksa().await?).expect("periksas terserialisasi"),
+    );
+    props.insert("persalinans".to_owned(), json!(daftar));
+    props.insert("pendaftarans".to_owned(), json!(pilihan_pendaftaran().await?));
+    props.insert("kunjungan".to_owned(), json!(kandidat_kunjungan().await?));
+    Ok(inertia::render("module/obstetri/persalinan/index", props))
+}
+
 /// Rute triase IGD (`pelayanan.view`, `pelayanan.triase`).
 fn rute_triase(route: &mut Router) {
+    // Halaman triase (tujuan pendaftaran IGD).
+    route
+        .prefix("/igd")
+        .middleware(Authenticate)
+        .middleware(can("pelayanan.view".to_owned()))
+        .group(|route| {
+            route.get("/triase", triase_halaman);
+        });
     route
         .prefix("/pelayanan/triase")
         .middleware(Authenticate)
@@ -264,6 +409,14 @@ pub async fn triase_final(pengguna: Authenticated<User>, Params(id): Params<i64>
 
 /// Rute operasi bedah (`bedah.operasi_*`, `bedah.laporan_operasi`).
 fn rute_operasi(route: &mut Router) {
+    // Halaman operasi: daftar operasi dan pemilih pendaftaran (baca `pelayanan.view`).
+    route
+        .prefix("/pelayanan/operasi")
+        .middleware(Authenticate)
+        .middleware(can("pelayanan.view".to_owned()))
+        .group(|route| {
+            route.get("/", operasi_halaman);
+        });
     route
         .prefix("/pelayanan/operasi")
         .middleware(Authenticate)
@@ -286,6 +439,17 @@ fn rute_operasi(route: &mut Router) {
         .group(|route| {
             route.post("/{id}/batal", operasi_batal);
         });
+}
+
+/// Halaman operasi: daftar operasi terbaru dan pemilih pendaftaran.
+pub async fn operasi_halaman(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    let mut props: Props = props! {};
+    props.insert(
+        "daftar".to_owned(),
+        serde_json::to_value(&bedah::daftar().await?).expect("daftar terserialisasi"),
+    );
+    props.insert("pendaftarans".to_owned(), json!(pilihan_pendaftaran().await?));
+    Ok(inertia::render("module/pelayanan/operasi/index", props))
 }
 
 /// Jadwalkan operasi baru (API).
@@ -329,6 +493,14 @@ async fn muat_operasi(id: i64) -> laravel::Result<Operasi> {
 
 /// Rute obstetri (`obstetri.pemeriksaan`, `obstetri.persalinan`, `obstetri.kelahiran`).
 fn rute_obstetri(route: &mut Router) {
+    // Halaman persalinan (tujuan pendaftaran ranap kebidanan).
+    route
+        .prefix("/obstetri")
+        .middleware(Authenticate)
+        .middleware(can("obstetri.persalinan".to_owned()))
+        .group(|route| {
+            route.get("/persalinan", obstetri_halaman);
+        });
     route
         .prefix("/pelayanan/obstetri")
         .middleware(Authenticate)

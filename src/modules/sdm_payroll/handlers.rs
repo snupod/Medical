@@ -6,13 +6,15 @@ use laravel::auth::Authenticate;
 use laravel::inertia::{self, Page, Props, props};
 use laravel::prelude::*;
 use laravel::routing::{Params, Router};
-use laravel::validation::Valid;
+use laravel::validation::{Valid, ValidRequest, invalid};
 use serde_json::{Value, json};
 
-use super::models::Dokter;
+use super::models::{Dokter, Staff};
 use crate::adaptor::waktu::sekarang;
 use crate::kernel::waktu::{setempat, tanggal};
-use crate::modules::akses::{User, can, pastikan_modul};
+use crate::modules::akses::{
+    Posker, User, can, daftar_semua_izin, izin_dasar_pengguna, izin_pengguna, pastikan_modul, simpan_override_izin,
+};
 
 use super::baris::{Saringan, pilihan_pegawai};
 use super::{dokter, jadwal, lisensi, payroll, pegawai, pemetaan, penelitian, perawat, residensi};
@@ -91,6 +93,61 @@ pub async fn hapus_staff(_pengguna: Authenticated<User>, Params(id): Params<i64>
     Ok(Redirect::back().with("success", "Data staff berhasil dihapus!"))
 }
 
+/// Akses akun staff untuk modal atur akses: akun tertaut, posker, peran, izin dasar, izin
+/// efektifnya sekarang, dan seluruh izin yang ada.
+pub async fn akses_staff(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Json<Value>> {
+    let semua = daftar_semua_izin().await?;
+    let Some(staff) = Staff::find(id).await? else {
+        return Ok(Json(json!({
+            "akun": null, "posker": null, "peran": Vec::<String>::new(),
+            "izin_dasar": Vec::<String>::new(), "izin_efektif": Vec::<String>::new(), "semua_izin": semua,
+            "pesan": "Data staff tidak ditemukan.",
+        })));
+    };
+
+    let posker = match staff.status_pegawaian {
+        Some(posker_id) => Posker::find(posker_id).await?.map(|p| p.nama),
+        None => None,
+    };
+    let (akun, peran, dasar, efektif) = match staff.user_id {
+        Some(user_id) => {
+            let pengguna = User::find(user_id).await?;
+            let izin = izin_pengguna(user_id).await?;
+            let akun =
+                pengguna.map(|u| json!({ "id": u.id, "name": u.name, "username": u.username, "email": u.email }));
+            (
+                akun,
+                izin.peran().to_vec(),
+                izin_dasar_pengguna(user_id).await?,
+                izin.daftar().map(ToOwned::to_owned).collect::<Vec<String>>(),
+            )
+        }
+        None => (None, Vec::new(), Vec::new(), Vec::new()),
+    };
+
+    Ok(Json(json!({
+        "akun": akun, "posker": posker, "peran": peran,
+        "izin_dasar": dasar, "izin_efektif": efektif, "semua_izin": semua,
+    })))
+}
+
+/// Simpan izin efektif akun staff sebagai override atas izin dasar poskernya.
+pub async fn simpan_akses_staff(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+    Valid(input): Valid<pegawai::MasukanAkses>,
+) -> laravel::Result<Json<Value>> {
+    let Some(staff) = Staff::find(id).await? else {
+        invalid!(msg => "Data staff tidak ditemukan.");
+    };
+    let Some(user_id) = staff.user_id else {
+        invalid!(msg => "Staff ini belum memiliki akun pengguna.");
+    };
+    simpan_override_izin(user_id, &input.izin).await?;
+
+    Ok(Json(json!({ "ok": true })))
+}
+
 /// Tambahkan, ubah, hapus, dan verifikasi dokter; pesannya sama seperti lama.
 pub async fn simpan_dokter(
     _pengguna: Authenticated<User>,
@@ -130,15 +187,33 @@ pub async fn verifikasi_dokter(
     Ok(Redirect::back().with("success", "Data verifikasi dokter berhasil disimpan."))
 }
 
-/// Jadwal dokter; jam yang tidak sah menjawab pesan galat seperti lama.
+/// Jadwal dokter; jam yang tidak sah menjawab pesan galat seperti lama. Pemanggil JSON
+/// (modal kalender) menerima balasan JSON langsung agar galatnya tidak tertelan redirect.
 pub async fn simpan_jadwal(
     _pengguna: Authenticated<User>,
-    Valid(input): Valid<jadwal::Masukan>,
-) -> laravel::Result<Redirect> {
-    let hasil = jadwal::simpan(input).await?;
-    match hasil {
-        Ok(()) => Ok(Redirect::back().with("success", "Jadwal dokter berhasil disimpan.")),
-        Err(pesan) => Ok(Redirect::back().with("error", pesan)),
+    input: ValidRequest<jadwal::Masukan>,
+) -> laravel::Result<Response> {
+    let (input, request) = input.into_parts();
+    let terima_json = request.accepts(&["application/json"]);
+    match jadwal::simpan(input).await? {
+        Ok(()) => {
+            if terima_json {
+                Ok(Json(json!({
+                    "success": true,
+                    "message": "Jadwal dokter berhasil disimpan.",
+                }))
+                .into_response())
+            } else {
+                Ok(Redirect::back().with("success", "Jadwal dokter berhasil disimpan.").into_response())
+            }
+        }
+        Err(pesan) => {
+            if terima_json {
+                Ok(Json(json!({ "success": false, "message": pesan })).with_status(422).into_response())
+            } else {
+                Ok(Redirect::back().with("error", pesan).into_response())
+            }
+        }
     }
 }
 
@@ -407,6 +482,8 @@ fn routes_pegawai(route: &mut Router) {
             route.post("/staff", simpan_staff);
             route.post("/staff/{id}", ubah_staff);
             route.delete("/staff/{id}", hapus_staff);
+            route.get("/staff/{id}/akses", akses_staff);
+            route.post("/staff/{id}/akses", simpan_akses_staff);
         });
     route
         .prefix("/sdm")

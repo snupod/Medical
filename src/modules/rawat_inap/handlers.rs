@@ -405,6 +405,124 @@ pub async fn simpan_rekonsiliasi(
     }
 }
 
+// ---- Master ruangan, kamar, tempat tidur ----
+
+async fn props_dari(isi: serde_json::Value) -> Props {
+    let mut props: Props = props! {};
+    for (kunci, nilai) in isi.as_object().expect("objek master rawat inap") {
+        props.insert(kunci.clone(), nilai.clone());
+    }
+    props
+}
+
+pub async fn ruangan(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    Ok(inertia::render(
+        "module/rawat-inap/ruangan/index",
+        props_dari(aksi::halaman_ruangan().await?).await,
+    ))
+}
+
+pub async fn kamar(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    Ok(inertia::render(
+        "module/rawat-inap/kamar/index",
+        props_dari(aksi::halaman_kamar().await?).await,
+    ))
+}
+
+pub async fn kelola_tempat_tidur(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
+    Ok(inertia::render(
+        "module/rawat-inap/tempat-tidur/kelola",
+        props_dari(aksi::halaman_kelola_tempat_tidur().await?).await,
+    ))
+}
+
+pub async fn simpan_ruangan(
+    _pengguna: Authenticated<User>,
+    Valid(input): Valid<aksi::MasukanRuangan>,
+) -> laravel::Result<Redirect> {
+    match aksi::simpan_ruangan(input).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Ruangan tersimpan.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
+pub async fn ubah_ruangan(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+    Valid(input): Valid<aksi::MasukanRuangan>,
+) -> laravel::Result<Redirect> {
+    match aksi::ubah_ruangan(id, input).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Ruangan diperbarui.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
+pub async fn hapus_ruangan(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    match aksi::hapus_ruangan(id).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Ruangan dihapus.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
+pub async fn simpan_kamar(
+    _pengguna: Authenticated<User>,
+    Valid(input): Valid<aksi::MasukanKamar>,
+) -> laravel::Result<Redirect> {
+    match aksi::simpan_kamar(input).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Kamar tersimpan.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
+pub async fn ubah_kamar(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+    Valid(input): Valid<aksi::MasukanKamar>,
+) -> laravel::Result<Redirect> {
+    match aksi::ubah_kamar(id, input).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Kamar diperbarui.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
+pub async fn hapus_kamar(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
+    match aksi::hapus_kamar(id).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Kamar dihapus.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
+pub async fn simpan_tempat_tidur(
+    _pengguna: Authenticated<User>,
+    Valid(input): Valid<aksi::MasukanTempatTidur>,
+) -> laravel::Result<Redirect> {
+    match aksi::simpan_tempat_tidur(input).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Tempat tidur tersimpan.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
+pub async fn ubah_tempat_tidur(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+    Valid(input): Valid<aksi::MasukanTempatTidur>,
+) -> laravel::Result<Redirect> {
+    match aksi::ubah_tempat_tidur(id, input).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Tempat tidur diperbarui.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
+pub async fn hapus_tempat_tidur(
+    _pengguna: Authenticated<User>,
+    Params(id): Params<i64>,
+) -> laravel::Result<Redirect> {
+    match aksi::hapus_tempat_tidur(id).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Tempat tidur dihapus.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
 /// Rute modul ini. Path dan izin mengikuti aplikasi lama; seluruhnya di belakang modul aktif
 /// `rawat_inap` (`modul:rawat_inap` lama).
 pub fn routes(route: &mut Router) {
@@ -413,11 +531,58 @@ pub fn routes(route: &mut Router) {
         .middleware(Authenticate)
         .middleware(pastikan_modul("rawat_inap".to_owned()))
         .group(|route| {
+            routes_master(route);
             routes_tempat_tidur(route);
             routes_admisi(route);
             routes_rekonsiliasi(route);
             routes_mutasi(route);
             routes_tarif_kamar(route);
+        });
+}
+
+/// Rute master ruangan, kamar, dan pengelolaan tempat tidur.
+fn routes_master(route: &mut Router) {
+    route
+        .prefix("/ruangan")
+        .middleware(can("rawat_inap.view".to_owned()))
+        .group(|route| {
+            route.get("/", ruangan);
+        });
+    route
+        .prefix("/ruangan")
+        .middleware(can("rawat_inap.planning".to_owned()))
+        .group(|route| {
+            route.post("/", simpan_ruangan);
+            route.put("/{id}", ubah_ruangan);
+            route.delete("/{id}", hapus_ruangan);
+        });
+    route
+        .prefix("/kamar")
+        .middleware(can("rawat_inap.view".to_owned()))
+        .group(|route| {
+            route.get("/", kamar);
+        });
+    route
+        .prefix("/kamar")
+        .middleware(can("rawat_inap.planning".to_owned()))
+        .group(|route| {
+            route.post("/", simpan_kamar);
+            route.put("/{id}", ubah_kamar);
+            route.delete("/{id}", hapus_kamar);
+        });
+    route
+        .prefix("/tempat-tidur")
+        .middleware(can("rawat_inap.view".to_owned()))
+        .group(|route| {
+            route.get("/kelola", kelola_tempat_tidur);
+        });
+    route
+        .prefix("/tempat-tidur")
+        .middleware(can("rawat_inap.planning".to_owned()))
+        .group(|route| {
+            route.post("/", simpan_tempat_tidur);
+            route.put("/{id}", ubah_tempat_tidur);
+            route.delete("/{id}", hapus_tempat_tidur);
         });
 }
 

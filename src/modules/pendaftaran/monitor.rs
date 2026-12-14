@@ -223,6 +223,49 @@ pub async fn data_antrian(saringan: &SaringanLoket) -> laravel::Result<Value> {
     }))
 }
 
+/// Saringan data monitor publik: loket dan token instalasi.
+#[laravel::query]
+#[derive(Serialize)]
+pub struct SaringanMonitor {
+    pub loket: Option<String>,
+    pub token: Option<String>,
+}
+
+/// Data papan antrian untuk layar monitor publik tanpa login. Nama pasien dibuang dari
+/// muatannya — layar umum hanya menampilkan nomor antrian, loket, poli, dan tujuan panggilan.
+pub async fn data_antrian_publik(saringan: &SaringanMonitor) -> laravel::Result<Value> {
+    if !super::realtime::token_sah(saringan.token.as_deref()).await {
+        return Err(laravel::abort(403));
+    }
+
+    let mut nilai = data_antrian(&SaringanLoket {
+        loket: saringan.loket.clone(),
+    })
+    .await?;
+
+    if let Some(objek) = nilai.as_object_mut() {
+        let papan = objek
+            .get_mut("data")
+            .and_then(|data| data.as_array_mut())
+            .map(|area| {
+                for loket in area.iter_mut() {
+                    hilangkan_nama(loket.get_mut("sedang_dilayani"));
+                }
+            });
+        let _ = papan;
+        hilangkan_nama(objek.get_mut("force_announce_data"));
+    }
+
+    Ok(nilai)
+}
+
+/// Buang kunci `nama_pasien` dari objek JSON bila berbentuk objek.
+fn hilangkan_nama(nilai: Option<&mut Value>) {
+    if let Some(objek) = nilai.and_then(|n| n.as_object_mut()) {
+        objek.remove("nama_pasien");
+    }
+}
+
 /// Loket monitor aktif; bila saringan memuat id, hanya id itu yang diambil.
 async fn loket_aktif(saringan: &SaringanLoket) -> laravel::Result<Vec<MonitorLoket>> {
     let ids = saringan
@@ -770,6 +813,8 @@ pub async fn panggil(input: MasukanPanggil) -> laravel::Result<Value> {
 
     majukan_tugas(&baris.nomor_register).await?;
     ingat_loket_melayani(&baris.nomor_register, input.loket_id).await?;
+
+    super::realtime::kabarkan(&baris.tanggal_kujungan, "panggil");
 
     Ok(json!({
         "success": true,
