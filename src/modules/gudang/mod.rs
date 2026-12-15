@@ -15,6 +15,7 @@ mod pembelian;
 mod pengaturan_gudang;
 mod pengeluaran;
 mod permintaan;
+mod realtime;
 mod stok;
 mod stok_klinik;
 

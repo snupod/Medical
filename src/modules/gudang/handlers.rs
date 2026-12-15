@@ -5,7 +5,7 @@
 
 use laravel::auth::Authenticate;
 use laravel::http::Json;
-use laravel::inertia::Page;
+use laravel::inertia::{self, Page};
 use laravel::prelude::*;
 use laravel::routing::{Params, Router};
 use laravel::validation::Valid;
@@ -14,7 +14,7 @@ use serde_json::{Value, json};
 use crate::modules::akses::{User, can, kunci_api_gudang, pastikan_modul};
 
 use super::barang as daftar_barang_aksi;
-use super::{api_gudang, aset, gudang_stok, harga, master, pembelian, pengeluaran, permintaan, stok};
+use super::{api_gudang, aset, gudang_stok, harga, master, pembelian, pengeluaran, permintaan, realtime, stok};
 
 /// Saringan halaman daftar barang gudang.
 #[laravel::query]
@@ -96,6 +96,16 @@ pub async fn penyesuaian_stok_inventaris_klinik(
 
 pub async fn halaman_permintaan() -> laravel::Result<Page> {
     permintaan::halaman().await
+}
+
+/// Halaman cetak faktur pengiriman satu permintaan; peramban mencetaknya sendiri.
+pub async fn cetak_faktur_pengiriman(Params(kode_request): Params<String>) -> laravel::Result<Page> {
+    let cetak = permintaan::data_cetak(&kode_request).await?;
+
+    Ok(inertia::render(
+        "module/gudang/permintaan-barang/cetak",
+        json!({ "cetak": cetak }),
+    ))
 }
 
 pub async fn simpan_permintaan(
@@ -181,6 +191,13 @@ pub async fn daftar_rincian_pembelian_json() -> laravel::Result<Json<Value>> {
 
 pub async fn halaman_pembelian() -> laravel::Result<Page> {
     pembelian::halaman().await
+}
+
+/// Halaman cetak faktur pembelian; peramban mencetaknya sendiri.
+pub async fn cetak_pembelian(Params(nomor_faktur): Params<String>) -> laravel::Result<Page> {
+    let cetak = pembelian::data_cetak(&nomor_faktur).await?;
+
+    Ok(inertia::render("module/pembelian/cetak", json!({ "cetak": cetak })))
 }
 
 pub async fn simpan_pembelian(
@@ -760,6 +777,7 @@ fn routes_halaman_gudang(route: &mut Router) {
             route.get("/stok-obat-klinik", halaman_stok_obat_klinik);
             route.get("/stok-inventaris-klinik", halaman_stok_inventaris_klinik);
             route.get("/permintaan-barang", halaman_permintaan);
+            route.get("/permintaan-barang/{kode_request}/cetak", cetak_faktur_pengiriman);
             route.get("/daftar-permintaan-barang", halaman_daftar_permintaan);
             route.get("/data-barang-keluar", halaman_data_keluar);
             route.get("/pengeluaran-barang", halaman_pengeluaran);
@@ -837,6 +855,7 @@ fn routes_pembelian(route: &mut Router) {
         .middleware(pastikan_modul("gudang".to_owned()))
         .group(|route| {
             route.get("/", halaman_pembelian);
+            route.get("/{nomor_faktur}/cetak", cetak_pembelian);
         });
     route
         .prefix("/pembelian")
@@ -924,6 +943,7 @@ fn routes_api_gudang(route: &mut Router) {
 /// Daftar JSON API gudang untuk sesi terautentikasi.
 fn routes_api_gudang_daftar(route: &mut Router) {
     route.middleware(Authenticate).group(|route| {
+        route.get("/api/gudang/aliran", realtime::aliran_permintaan);
         route.get("/api/barang/list", json_daftar_barang);
         route.get("/api/setting-harga-jual/get-settings", json_pengaturan_harga);
         route.get("/api/permintaan-barang/get-last-kode", json_kode_request);

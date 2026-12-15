@@ -185,6 +185,14 @@ export default function CopyResepViewer(props: Props) {
                                 >
                                     {sibuk ? s.memproses : s.simpan}
                                 </button>
+                                <a
+                                    href={`/apotek/resep/${encodeURIComponent(patient.no_rawat)}/cetak`}
+                                    target="_blank"
+                                    rel="noreferrer"
+                                    className={btnSecondary}
+                                >
+                                    Cetak Copy Resep
+                                </a>
                             </div>
                         </div>
                     ) : (

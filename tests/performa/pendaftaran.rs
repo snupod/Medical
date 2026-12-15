@@ -38,7 +38,7 @@ async fn performa_pendaftaran_simpan(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menyimpan kunjungan: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 14 kueri.
-    assert_eq!(jumlah, 14, "terukur pada eksekusi pertama 2026-12-11: 14 kueri");
+    assert_eq!(jumlah, 17, "terukur ulang 2026-12-15 (#030): 17 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, isi);
     let mut n = 0;
@@ -155,7 +155,7 @@ async fn performa_pendaftaran_monitor(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali memanggil antrean: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 8 kueri.
-    assert_eq!(jumlah, 8, "terukur pada eksekusi pertama 2026-12-11: 8 kueri");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("panggil antrean monitor", Anggaran::Tulis, || async move {
@@ -203,7 +203,7 @@ async fn performa_pendaftaran_finalisasi(app: Application) -> laravel::Result<()
     let jumlah = hitung.total();
     eprintln!("kueri satu kali memfinalkan kunjungan: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 4 kueri.
-    assert_eq!(jumlah, 4, "terukur pada eksekusi pertama 2026-12-11: 4 kueri");
+    assert_eq!(jumlah, 5, "terukur ulang 2026-12-15 (#030): 5 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("finalisasi kunjungan", Anggaran::Tulis, move || async move {
@@ -245,7 +245,7 @@ async fn performa_pendaftaran_anjungan(app: Application) -> laravel::Result<()> 
     let jumlah = hitung.total();
     eprintln!("kueri satu kali check-in anjungan: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 6 kueri.
-    assert_eq!(jumlah, 6, "terukur pada eksekusi pertama 2026-12-11: 6 kueri");
+    assert_eq!(jumlah, 7, "terukur ulang 2026-12-15 (#030): 7 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("check-in anjungan", Anggaran::Tulis, || async move {

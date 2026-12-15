@@ -104,6 +104,52 @@ async fn gagal_laporan_sirs_jenis_tak_sah(app: Application) -> laravel::Result<(
     Ok(())
 }
 
+/// Ekspor satu laporan yang sudah disusun menjadi berkas CSV satu baris berisi jenis dan
+/// periodenya (terbatas pada laporan itu, bukan seluruh tabel).
+#[laravel::test(app = aplikasi_uji)]
+async fn sukses_laporan_sirs_ekspor_csv(app: Application) -> laravel::Result<()> {
+    let pengguna = dukungan::pelapor("sirs-ekspor@example.com").await?;
+
+    app.post("/sirs")
+        .acting_as(&pengguna)
+        .json(json!({ "jenis": "RL3", "periode": "2026-10" }))
+        .await
+        .assert_redirect();
+
+    let laporan = app::modules::laporan::LaporanSirs::query()
+        .filter(app::modules::laporan::LaporanSirs::jenis.eq("RL3"))
+        .filter(app::modules::laporan::LaporanSirs::periode.eq("2026-10"))
+        .first()
+        .await?
+        .expect("laporan RL3 2026-10 ada");
+
+    app.get(format!("/sirs/{}/ekspor", laporan.id))
+        .acting_as(&pengguna)
+        .await
+        .assert_ok()
+        .assert_download("sirs-RL3-2026-10.csv")
+        .assert_see("Jenis;Periode;Status")
+        .assert_see("RL3;2026-10;draf");
+
+    Ok(())
+}
+
+/// Ekspor ditolak tanpa izin, dan laporan yang tidak ada menjawab 404.
+#[laravel::test(app = aplikasi_uji)]
+async fn gagal_laporan_sirs_ekspor_ditolak(app: Application) -> laravel::Result<()> {
+    let pelapor = dukungan::pelapor("sirs-ekspor-gagal@example.com").await?;
+    let tamu = dukungan::tanpa_peran("sirs-ekspor-tamu@example.com").await?;
+
+    app.get("/sirs/1/ekspor").acting_as(&tamu).await.assert_forbidden();
+
+    app.get("/sirs/987654321/ekspor")
+        .acting_as(&pelapor)
+        .await
+        .assert_status(404);
+
+    Ok(())
+}
+
 /// Halaman SIRS ditolak tanpa izin.
 #[laravel::test(app = aplikasi_uji)]
 async fn peringatan_laporan_sirs_tanpa_izin(app: Application) -> laravel::Result<()> {

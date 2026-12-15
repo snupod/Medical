@@ -102,3 +102,51 @@ async fn peringatan_kasir_daftar_tanpa_peringatan(app: Application) -> laravel::
 
     Ok(())
 }
+
+/// Halaman cetak bill menampilkan faktur terbayar dan rincian lunasnya.
+#[laravel::test(app = aplikasi_uji)]
+async fn sukses_kasir_daftar_cetak_bill(app: Application) -> laravel::Result<()> {
+    let pengguna = dukungan::kasir("daftar-cetak@example.com").await?;
+
+    app.post("/kasir/add")
+        .acting_as(&pengguna)
+        .json(json!({
+            "kode_faktur": "TND-CTK-0001",
+            "no_rm": "D74002",
+            "nama": "Pasien Cetak Kasir",
+            "poli": "Poli Umum",
+            "jenis_perawatan": "Rawat Jalan",
+            "penjamin": "Umum",
+            "data": json!({ "tindakan": [ { "jenis_tindakan": "Tindakan Cetak", "harga": 50000, "total": 50000 } ] }).to_string(),
+            "total": 50000,
+            "payment_method_1": "cash",
+            "payment_nominal_1": 50000,
+        }))
+        .await
+        .assert_ok();
+
+    app.get("/kasir/TND-CTK-0001/cetak")
+        .acting_as(&pengguna)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("module/kasir/cetak")
+        .equals("cetak.kasir.kode_faktur", "TND-CTK-0001")
+        .equals("cetak.kasir.nama", "Pasien Cetak Kasir")
+        .equals("cetak.details.0.nama_obat_tindakan", "Tindakan Cetak");
+
+    Ok(())
+}
+
+/// Kode faktur yang tidak dikenal menjawab 404 pada cetakan bill.
+#[laravel::test(app = aplikasi_uji)]
+async fn gagal_kasir_daftar_cetak_bill_tak_ada(app: Application) -> laravel::Result<()> {
+    let pengguna = dukungan::kasir("daftar-cetak-salah@example.com").await?;
+
+    app.get("/kasir/TND-TAK-ADA-CTK/cetak")
+        .acting_as(&pengguna)
+        .await
+        .assert_status(404);
+
+    Ok(())
+}

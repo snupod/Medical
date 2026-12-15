@@ -79,6 +79,8 @@ pub const SUDAH_DIPULANGKAN: &str = "Pasien sudah dipulangkan; admisi ini tidak 
 pub const BELUM_DIPULANGKAN: &str = "Admisi ini masih berjalan; tidak ada pemulangan untuk dibatalkan.";
 pub const MUTASI_KAMAR_SAMA: &str = "Kamar asal sama dengan kamar tujuan; tidak ada mutasi.";
 pub const MUTASI_TUJUAN_KOSONG: &str = "Kamar tujuan wajib diisi.";
+pub const RENCANA_PASIEN_TIDAK_COCOK: &str = "Pasien tidak cocok dengan pendaftaran.";
+pub const RENCANA_INDIKASI_KOSONG: &str = "Indikasi wajib diisi.";
 
 pub fn galat_kamar_sama() -> Galat {
     Galat::baru(crate::kernel::galat::JenisGalat::AturanBisnis, MUTASI_KAMAR_SAMA)

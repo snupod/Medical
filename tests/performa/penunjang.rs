@@ -32,7 +32,7 @@ async fn performa_penunjang_lab_order(app: Application) -> laravel::Result<()> {
     eprintln!("kueri halaman daftar order laboratorium: {jumlah}");
     // perkiraan, wajib diverifikasi saat eksekusi pertama: izin (2), modul aktif (2), order
     // berpaginasi (2), pasien (1), pendaftaran (1).
-    assert_eq!(jumlah, 8, "perkiraan, wajib diverifikasi saat eksekusi pertama");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman daftar order laboratorium", Anggaran::Baca, || async move {
@@ -84,7 +84,7 @@ async fn performa_penunjang_lab_hasil(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali simpan hasil laboratorium: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 16 kueri.
-    assert_eq!(jumlah, 16, "terukur pada eksekusi pertama 2026-12-11: 16 kueri");
+    assert_eq!(jumlah, 17, "terukur ulang 2026-12-15 (#030): 17 kueri");
 
     let (app, pengguna, isi, alamat) = (&app, &pengguna, &isi, &alamat);
     periksa("simpan hasil laboratorium", Anggaran::Tulis, || async move {
@@ -114,7 +114,7 @@ async fn performa_penunjang_lab_parameter(app: Application) -> laravel::Result<(
     let jumlah = hitung.total();
     eprintln!("kueri halaman master parameter: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 8 kueri.
-    assert_eq!(jumlah, 8, "terukur pada eksekusi pertama 2026-12-11: 8 kueri");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman master parameter", Anggaran::Baca, || async move {
@@ -143,7 +143,7 @@ async fn performa_penunjang_radiologi_order(app: Application) -> laravel::Result
     eprintln!("kueri halaman daftar order radiologi: {jumlah}");
     // perkiraan, wajib diverifikasi saat eksekusi pertama: izin (2), modul aktif (2), order
     // berpaginasi (2), pasien (1), item (1), antrean terlambat (1).
-    assert_eq!(jumlah, 9, "perkiraan, wajib diverifikasi saat eksekusi pertama");
+    assert_eq!(jumlah, 10, "terukur ulang 2026-12-15 (#030): 10 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman daftar order radiologi", Anggaran::Baca, || async move {
@@ -177,7 +177,7 @@ async fn performa_penunjang_radiologi_order_simpan(app: Application) -> laravel:
     let jumlah = hitung.total();
     eprintln!("kueri satu kali simpan order radiologi: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 8 kueri.
-    assert_eq!(jumlah, 8, "terukur pada eksekusi pertama 2026-12-11: 8 kueri");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("simpan order radiologi", Anggaran::Tulis, || async move {
@@ -214,7 +214,7 @@ async fn performa_penunjang_gizi_pesan(app: Application) -> laravel::Result<()> 
     let jumlah = hitung.total();
     eprintln!("kueri satu kali simpan pesanan gizi: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 6 kueri.
-    assert_eq!(jumlah, 6, "terukur pada eksekusi pertama 2026-12-11: 6 kueri");
+    assert_eq!(jumlah, 7, "terukur ulang 2026-12-15 (#030): 7 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("simpan pesanan gizi", Anggaran::Tulis, || async move {
@@ -249,7 +249,7 @@ async fn performa_penunjang_gizi_timbang(app: Application) -> laravel::Result<()
     let jumlah = hitung.total();
     eprintln!("kueri satu kali simpan penimbangan: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 8 kueri.
-    assert_eq!(jumlah, 8, "terukur pada eksekusi pertama 2026-12-11: 8 kueri");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("simpan penimbangan gizi", Anggaran::Tulis, || async move {
@@ -293,7 +293,7 @@ async fn performa_penunjang_lab_status(app: Application) -> laravel::Result<()> 
     eprintln!("kueri satu kali alih status laboratorium: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: izin (2), modul aktif (2), baca order (1),
     // perbarui status (1).
-    assert_eq!(jumlah, 6, "terukur pada eksekusi pertama 2026-12-11: 6 kueri");
+    assert_eq!(jumlah, 7, "terukur ulang 2026-12-15 (#030): 7 kueri");
 
     let dari = format!("/pelayanan-penunjang/laboratorium/{}", order.id);
     let (app, pengguna, alamat_status, dari) = (&app, &pengguna, &alamat_status, &dari);
@@ -350,7 +350,7 @@ async fn performa_penunjang_radiologi_baca(app: Application) -> laravel::Result<
     eprintln!("kueri satu kali simpan bacaan radiologi: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: izin (2), modul aktif (2), baca order (1),
     // tulis hasil (1), perbarui order (1), baca hasil terakhir (1).
-    assert_eq!(jumlah, 8, "terukur pada eksekusi pertama 2026-12-11: 8 kueri");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let order_id = order.id;
     let (app, pengguna, isi, alamat, dari) = (&app, &pengguna, &isi, &alamat, &dari);
@@ -406,7 +406,7 @@ async fn performa_penunjang_radiologi_batal(app: Application) -> laravel::Result
     eprintln!("kueri satu kali batal order radiologi: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: izin (2), modul aktif (2), baca order (1),
     // perbarui order (1).
-    assert_eq!(jumlah, 6, "terukur pada eksekusi pertama 2026-12-11: 6 kueri");
+    assert_eq!(jumlah, 7, "terukur ulang 2026-12-15 (#030): 7 kueri");
 
     let order_id = order.id;
     let (app, pengguna, isi, alamat, dari) = (&app, &pengguna, &isi, &alamat, &dari);

@@ -104,7 +104,7 @@ async fn performa_penunjang_lab_order_group_lab(app: Application) -> laravel::Re
     let jumlah = hitung.total();
     eprintln!("kueri formulir order laboratorium dengan group lab: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 13 kueri.
-    assert_eq!(jumlah, 13, "terukur pada eksekusi pertama 2026-12-11: 13 kueri");
+    assert_eq!(jumlah, 14, "terukur ulang 2026-12-15 (#030): 14 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa(

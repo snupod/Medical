@@ -194,7 +194,8 @@ pub async fn simpan_jadwal(
     input: ValidRequest<jadwal::Masukan>,
 ) -> laravel::Result<Response> {
     let (input, request) = input.into_parts();
-    let terima_json = request.accepts(&["application/json"]);
+    // `accepts` bernilai true bila Accept absen; `prefers` None — form biasa harus redirect.
+    let terima_json = request.prefers(&["application/json"]).is_some();
     match jadwal::simpan(input).await? {
         Ok(()) => {
             if terima_json {
@@ -204,12 +205,16 @@ pub async fn simpan_jadwal(
                 }))
                 .into_response())
             } else {
-                Ok(Redirect::back().with("success", "Jadwal dokter berhasil disimpan.").into_response())
+                Ok(Redirect::back()
+                    .with("success", "Jadwal dokter berhasil disimpan.")
+                    .into_response())
             }
         }
         Err(pesan) => {
             if terima_json {
-                Ok(Json(json!({ "success": false, "message": pesan })).with_status(422).into_response())
+                Ok(Json(json!({ "success": false, "message": pesan }))
+                    .with_status(422)
+                    .into_response())
             } else {
                 Ok(Redirect::back().with("error", pesan).into_response())
             }

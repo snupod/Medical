@@ -453,10 +453,32 @@ async fn penjamin_json() -> laravel::Result<Vec<Value>> {
         .collect())
 }
 
-/// API yang belum disambungkan menjawab galat; cetak resep PDF menyusul dengan alat PDF Rust.
-pub async fn api_print_resep(_pengguna: Authenticated<User>) -> laravel::Result<Json<Value>> {
-    Ok(Json(
-        json!({ "status": "error", "message": "Cetak resep PDF belum tersedia di versi Rust." }),
+/// Saringan cetak resep; `no_rawat` pada monitor adalah id resep domain apotek.
+#[laravel::query]
+pub struct SaringanPrintResep {
+    pub no_rawat: Option<String>,
+}
+
+/// Data cetak salinan resep dari pasien aktif monitor; resep tak dikenal menjawab galat.
+pub async fn api_print_resep(
+    _pengguna: Authenticated<User>,
+    Query(saringan): Query<SaringanPrintResep>,
+) -> laravel::Result<Json<Value>> {
+    match monitor::pasien_aktif(saringan.no_rawat).await? {
+        Some(patient) => Ok(Json(json!({ "status": "success", "data": patient }))),
+        None => Ok(Json(json!({ "status": "error", "message": "Resep tidak ditemukan." }))),
+    }
+}
+
+/// Halaman cetak salinan resep satu resep; peramban mencetaknya sendiri.
+pub async fn resep_cetak(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Page> {
+    let patient = monitor::pasien_aktif(Some(id.to_string()))
+        .await?
+        .ok_or_else(|| laravel::abort(404))?;
+
+    Ok(inertia::render(
+        "module/apotek/resep/cetak",
+        props! { "patient" => patient },
     ))
 }
 
@@ -514,6 +536,7 @@ fn routes_resep(route: &mut Router) {
         .group(|route| {
             route.get("/", resep_index);
             route.get("/{id}", resep_detail);
+            route.get("/{id}/cetak", resep_cetak);
         });
     route
         .prefix("/apotek/resep")

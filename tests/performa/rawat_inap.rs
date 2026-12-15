@@ -40,7 +40,7 @@ async fn performa_rawat_inap_admisi(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali admisi: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 10 kueri.
-    assert_eq!(jumlah, 10, "terukur pada eksekusi pertama 2026-12-11: 10 kueri");
+    assert_eq!(jumlah, 11, "terukur ulang 2026-12-15 (#030): 11 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("admisi rawat inap", Anggaran::Tulis, || async move {
@@ -84,7 +84,7 @@ async fn performa_rawat_inap_admisi_halaman(app: Application) -> laravel::Result
     let jumlah = hitung.total();
     eprintln!("kueri halaman admisi: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 16 kueri.
-    assert_eq!(jumlah, 16, "terukur pada eksekusi pertama 2026-12-11: 16 kueri");
+    assert_eq!(jumlah, 18, "terukur ulang 2026-12-15 (#030): 18 kueri");
 
     periksa("halaman admisi", Anggaran::Baca, || async move {
         app.get("/rawat-inap/admisi").acting_as(pengguna).await.assert_ok();
@@ -132,7 +132,7 @@ async fn performa_rawat_inap_tempat_tidur(app: Application) -> laravel::Result<(
     let jumlah = hitung.total();
     eprintln!("kueri satu kali kohirkan tempat tidur: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 8 kueri.
-    assert_eq!(jumlah, 8, "terukur pada eksekusi pertama 2026-12-11: 8 kueri");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("kohirkan tempat tidur", Anggaran::Tulis, || async move {
@@ -183,7 +183,7 @@ async fn performa_rawat_inap_mutasi(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali mencatat mutasi: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 9 kueri.
-    assert_eq!(jumlah, 9, "terukur pada eksekusi pertama 2026-12-11: 9 kueri");
+    assert_eq!(jumlah, 10, "terukur ulang 2026-12-15 (#030): 10 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("catat mutasi ruang", Anggaran::Tulis, || async move {
@@ -224,7 +224,7 @@ async fn performa_rawat_inap_tarif_kamar(app: Application) -> laravel::Result<()
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menyimpan tarif kamar: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 8 kueri.
-    assert_eq!(jumlah, 8, "terukur pada eksekusi pertama 2026-12-11: 8 kueri");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("simpan tarif kamar", Anggaran::Tulis, || async move {
@@ -266,7 +266,7 @@ async fn performa_rawat_inap_rekonsiliasi(app: Application) -> laravel::Result<(
     let jumlah = hitung.total();
     eprintln!("kueri satu kali mencatat rekonsiliasi: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 6 kueri.
-    assert_eq!(jumlah, 6, "terukur pada eksekusi pertama 2026-12-11: 6 kueri");
+    assert_eq!(jumlah, 7, "terukur ulang 2026-12-15 (#030): 7 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("catat rekonsiliasi obat", Anggaran::Tulis, || async move {

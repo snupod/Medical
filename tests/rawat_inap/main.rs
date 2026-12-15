@@ -6,5 +6,6 @@ mod domain;
 mod dukungan;
 mod mutasi;
 mod rekonsiliasi;
+mod rencana;
 mod tarif;
 mod tempat_tidur;

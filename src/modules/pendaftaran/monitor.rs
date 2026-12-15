@@ -244,14 +244,11 @@ pub async fn data_antrian_publik(saringan: &SaringanMonitor) -> laravel::Result<
     .await?;
 
     if let Some(objek) = nilai.as_object_mut() {
-        let papan = objek
-            .get_mut("data")
-            .and_then(|data| data.as_array_mut())
-            .map(|area| {
-                for loket in area.iter_mut() {
-                    hilangkan_nama(loket.get_mut("sedang_dilayani"));
-                }
-            });
+        let papan = objek.get_mut("data").and_then(|data| data.as_array_mut()).map(|area| {
+            for loket in area.iter_mut() {
+                hilangkan_nama(loket.get_mut("sedang_dilayani"));
+            }
+        });
         let _ = papan;
         hilangkan_nama(objek.get_mut("force_announce_data"));
     }

@@ -171,6 +171,10 @@ export default function Sirs(props: Props) {
                                     </span>
                                 </td>
                                 <td className="px-4 py-3 text-right whitespace-nowrap">
+                                    <a href={`/sirs/${l.id}/ekspor`} className={`${btnSecondary} mr-2`}>
+                                        <i className="fa-solid fa-download" aria-hidden="true" />
+                                        {s.unduh}
+                                    </a>
                                     <button
                                         type="button"
                                         className={btnSecondary}

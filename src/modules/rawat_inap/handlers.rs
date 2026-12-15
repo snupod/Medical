@@ -177,6 +177,45 @@ pub async fn lepas(_pengguna: Authenticated<User>, Valid(input): Valid<MasukanLe
     }
 }
 
+// ---- Rencana klinis ----
+
+/// Masukan rencana klinis dokter atas satu pendaftaran.
+#[laravel::input]
+#[validate(anyone)]
+pub struct MasukanRencana {
+    #[validate(required, exists(crate::modules::pendaftaran::Pendaftaran::id))]
+    pub pendaftaran_id: i64,
+    #[validate(exists(crate::modules::pasien::Pasien::id))]
+    pub pasien_id: Option<i64>,
+    #[validate(exists(crate::modules::sdm_payroll::Dokter::id))]
+    pub dokter_id: Option<i64>,
+    #[validate(max_length(30))]
+    pub jenis_ruang: Option<String>,
+    #[validate(required)]
+    pub tanggal: Date,
+    #[validate(required)]
+    pub indikasi: String,
+}
+
+pub async fn simpan_rencana(
+    pengguna: Authenticated<User>,
+    Valid(input): Valid<MasukanRencana>,
+) -> laravel::Result<Redirect> {
+    let isi = aksi::IsiRencana {
+        pendaftaran_id: input.pendaftaran_id,
+        pasien_id: input.pasien_id,
+        dokter_id: input.dokter_id,
+        jenis_ruang: input.jenis_ruang,
+        tanggal: input.tanggal,
+        indikasi: input.indikasi,
+    };
+
+    match aksi::simpan_rencana(isi, pengguna.id).await {
+        Ok(_) => Ok(Redirect::back().with("success", "Rencana klinis tersimpan.")),
+        Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
+    }
+}
+
 // ---- Mutasi ----
 
 pub async fn mutasi(_pengguna: Authenticated<User>) -> laravel::Result<Page> {
@@ -513,10 +552,7 @@ pub async fn ubah_tempat_tidur(
     }
 }
 
-pub async fn hapus_tempat_tidur(
-    _pengguna: Authenticated<User>,
-    Params(id): Params<i64>,
-) -> laravel::Result<Redirect> {
+pub async fn hapus_tempat_tidur(_pengguna: Authenticated<User>, Params(id): Params<i64>) -> laravel::Result<Redirect> {
     match aksi::hapus_tempat_tidur(id).await {
         Ok(_) => Ok(Redirect::back().with("success", "Tempat tidur dihapus.")),
         Err(galat) => Ok(Redirect::back().with("error", galat.to_string())),
@@ -534,6 +570,7 @@ pub fn routes(route: &mut Router) {
             routes_master(route);
             routes_tempat_tidur(route);
             routes_admisi(route);
+            routes_rencana(route);
             routes_rekonsiliasi(route);
             routes_mutasi(route);
             routes_tarif_kamar(route);
@@ -625,6 +662,17 @@ fn routes_admisi(route: &mut Router) {
             route.post("/", simpan_admisi);
             route.post("/{admisi}/pulang", pulangkan);
             route.post("/{admisi}/batal-pulang", batal_pulang);
+        });
+}
+
+/// Rute rencana klinis di dalam grup rawat inap.
+fn routes_rencana(route: &mut Router) {
+    // Rencana klinis dokter: pembuatan mengikuti izin planning yang sama dengan master ruang.
+    route
+        .prefix("/rencana")
+        .middleware(can("rawat_inap.planning".to_owned()))
+        .group(|route| {
+            route.post("/", simpan_rencana);
         });
 }
 

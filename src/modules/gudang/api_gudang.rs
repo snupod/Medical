@@ -341,6 +341,8 @@ pub async fn buat_permintaan(pengguna_id: i64, masukan: MasukanPermintaanApi) ->
         .await?;
     }
 
+    super::realtime::kabarkan(&masukan.kode_request, "kirim");
+
     Ok(json!({
         "success": true,
         "message": "Permintaan barang berhasil dibuat",
@@ -372,6 +374,8 @@ pub async fn perbarui_status_permintaan(
     if masukan.status == "3" {
         permintaan.update_values(values! { status: "3" }).await?;
 
+        super::realtime::kabarkan(&masukan.kode_request, "terima");
+
         return Ok(json!({
             "success": true,
             "message": "Status permintaan diperbarui menjadi diterima",
@@ -383,6 +387,8 @@ pub async fn perbarui_status_permintaan(
         kembalikan_stok_ditolak(pengguna_id, &masukan).await?;
 
         permintaan.update_values(values! { status: "4" }).await?;
+
+        super::realtime::kabarkan(&masukan.kode_request, "tolak");
 
         return Ok(json!({
             "success": true,

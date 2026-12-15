@@ -274,8 +274,8 @@ async fn performa_akses_izin_pengguna(app: Application) -> laravel::Result<()> {
     izin_pengguna(pengguna.id).await?;
     assert_eq!(
         hitung.total(),
-        2,
-        "satu cari posisi kerja, satu peran dan izinnya; panggilan kedua dari tembolok"
+        3,
+        "satu cari posisi kerja, satu peran dan izinnya, satu override akun (#021); panggilan kedua dari tembolok"
     );
 
     periksa("muat izin pengguna", Anggaran::Baca, || izin_pengguna(pengguna.id)).await;
@@ -323,8 +323,8 @@ async fn performa_akses_otorisasi(_app: Application) -> laravel::Result<()> {
     app::modules::akses::periksa_izin(pengguna.id, "kasir.transaksi").await?;
     assert_eq!(
         hitung.total(),
-        2,
-        "dua pemeriksaan pada permintaan yang sama tetap 2 kueri"
+        3,
+        "dua pemeriksaan pada permintaan yang sama tetap 3 kueri (override akun #021)"
     );
 
     periksa("otorisasi izin", Anggaran::Baca, || {
@@ -433,7 +433,7 @@ async fn performa_akses_kontrak_inertia(app: Application) -> laravel::Result<()>
     app.get("/uji/halaman").acting_as(&pengguna).await.assert_ok();
     let jumlah = hitung.total();
     eprintln!("kueri satu halaman kontrak inertia: {jumlah}");
-    assert_eq!(jumlah, 5, "izin (2), fasilitas dengan modulnya (2), pengaturan (1)");
+    assert_eq!(jumlah, 6, "izin (2), fasilitas dengan modulnya (2), pengaturan (1)");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman kontrak inertia", Anggaran::Baca, || async move {
@@ -699,7 +699,7 @@ async fn performa_pengaturan_identitas(app: Application) -> laravel::Result<()> 
         .assert_ok();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali simpan identitas: {jumlah}");
-    assert_eq!(jumlah, 4, "periksa izin (2), baca barisnya (1), perbarui (1)");
+    assert_eq!(jumlah, 5, "periksa izin (2), baca barisnya (1), perbarui (1)");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("simpan identitas", Anggaran::Tulis, || async move {
@@ -728,7 +728,7 @@ async fn performa_pengaturan_toggle(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali alih tombol: {jumlah}");
     assert_eq!(
-        jumlah, 6,
+        jumlah, 7,
         "periksa izin (2), baca (1), buat baris bawaan (1, refresh id 1), perbarui (1)"
     );
 
@@ -754,7 +754,7 @@ async fn performa_pengaturan_kredensial(app: Application) -> laravel::Result<()>
     let jumlah = hitung.total();
     eprintln!("kueri satu kali baca kredensial: {jumlah}");
     assert_eq!(
-        jumlah, 6,
+        jumlah, 7,
         "periksa izin (2), lalu pengaturan, BPJS, Satu Sehat, dan database eksternal (4)"
     );
 
@@ -779,7 +779,7 @@ async fn performa_pengaturan_gudang_utama(app: Application) -> laravel::Result<(
         .assert_ok();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali pilih gudang utama: {jumlah}");
-    assert_eq!(jumlah, 4, "periksa izin (2), matikan semua (1), nyalakan pilihan (1)");
+    assert_eq!(jumlah, 5, "periksa izin (2), matikan semua (1), nyalakan pilihan (1)");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("pilih gudang utama", Anggaran::Tulis, || async move {
@@ -816,7 +816,7 @@ async fn performa_pengaturan_gambar_profil(app: Application) -> laravel::Result<
     let jumlah = hitung.total();
     eprintln!("kueri satu kali unggah logo: {jumlah}");
     assert_eq!(
-        jumlah, 7,
+        jumlah, 8,
         "izin dua aksi (4), buat baris bawaan (1), baca ulang (1), tulis nama berkas (1)"
     );
 
@@ -854,7 +854,7 @@ async fn performa_master_data_umum(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali tambah data umum: {jumlah}");
-    assert_eq!(jumlah, 4, "periksa izin (2), cek nama ganda (1), buat (1)");
+    assert_eq!(jumlah, 5, "periksa izin (2), cek nama ganda (1), buat (1)");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("tambah data umum", Anggaran::Tulis, || async move {
@@ -887,7 +887,7 @@ async fn performa_master_data_umum_daftar(app: Application) -> laravel::Result<(
     let jumlah = hitung.total();
     eprintln!("kueri halaman daftar data umum: {jumlah}");
     assert_eq!(
-        jumlah, 6,
+        jumlah, 7,
         "prop bersama: izin (2), fasilitas (2), pengaturan (1); daftar (1)"
     );
 
@@ -920,7 +920,7 @@ async fn performa_master_asuransi(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali tambah asuransi: {jumlah}");
-    assert_eq!(jumlah, 4, "periksa izin (2), cek nama ganda (1), buat (1)");
+    assert_eq!(jumlah, 5, "periksa izin (2), cek nama ganda (1), buat (1)");
 
     let (app, pengguna) = (&app, &pengguna);
     let mut n = 0;
@@ -954,7 +954,7 @@ async fn performa_master_poli(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali tambah poli: {jumlah}");
-    assert_eq!(jumlah, 3, "periksa izin (2), buat (1)");
+    assert_eq!(jumlah, 4, "periksa izin (2), buat (1)");
 
     let (app, pengguna) = (&app, &pengguna);
     let mut n = 0;
@@ -988,7 +988,7 @@ async fn performa_master_data_medis(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali tambah alergi: {jumlah}");
-    assert_eq!(jumlah, 4, "periksa izin (2), cek duplikat (1), buat (1)");
+    assert_eq!(jumlah, 5, "periksa izin (2), cek duplikat (1), buat (1)");
 
     let (app, pengguna) = (&app, &pengguna);
     let mut n = 0;
@@ -1115,7 +1115,7 @@ async fn performa_pasien_daftar(app: Application) -> laravel::Result<()> {
     let kueri = kueri_konstan(SEDIKIT, BANYAK, siapkan, baca).await?;
     eprintln!("kueri halaman daftar pasien: {kueri}");
     assert_eq!(
-        kueri, 20,
+        kueri, 21,
         "prop bersama (5); halaman (2); statistik (1); sebelas tabel data induk (11); golongan darah (1)"
     );
 
@@ -1140,7 +1140,7 @@ async fn performa_pasien_registrasi(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali mendaftarkan pasien: {jumlah}");
     assert_eq!(
-        jumlah, 6,
+        jumlah, 7,
         "rantai izin (2); validasi kelamin (1); cari NIK (1); nomor rekam medis terbesar (1); simpan (1)"
     );
 
@@ -1183,7 +1183,7 @@ async fn performa_pasien_verifikasi(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali melengkapi data pasien: {jumlah}");
     assert_eq!(
-        jumlah, 17,
+        jumlah, 18,
         "rantai izin (2); validasi sembilan id data induk (9); baca pasien (1); empat kode wilayah (4); perbarui (1)"
     );
 
@@ -1232,7 +1232,7 @@ async fn performa_pasien_riwayat(app: Application) -> laravel::Result<()> {
 
     let kueri = kueri_konstan(SEDIKIT, BANYAK, siapkan, baca).await?;
     eprintln!("kueri halaman riwayat pasien: {kueri}");
-    assert_eq!(kueri, 7, "prop bersama (5), pasien (1), entri (1)");
+    assert_eq!(kueri, 8, "prop bersama (5), pasien (1), entri (1)");
 
     periksa("halaman riwayat pasien", Anggaran::Baca, baca).await;
     Ok(())
@@ -1307,7 +1307,7 @@ async fn performa_pasien_persetujuan(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menandai tanda tangan: {jumlah}");
     assert_eq!(
-        jumlah, 5,
+        jumlah, 6,
         "rantai izin (2); periksa pasien pada validasi (1); baca (1); perbarui (1)"
     );
 
@@ -1397,7 +1397,7 @@ async fn performa_sdm_pegawai(app: Application) -> laravel::Result<()> {
     let kueri = kueri_konstan(SEDIKIT, BANYAK, siapkan, baca).await?;
     eprintln!("kueri halaman daftar staff: {kueri}");
     assert_eq!(
-        kueri, 20,
+        kueri, 21,
         "prop bersama (5); halaman (2); statistik (1); relasi posker dan pengguna (2); sepuluh dropdown data induk (10)"
     );
 
@@ -1449,7 +1449,7 @@ async fn performa_sdm_dokter_data(app: Application) -> laravel::Result<()> {
     let kueri = kueri_konstan(SEDIKIT, BANYAK, siapkan, baca).await?;
     eprintln!("kueri halaman daftar dokter: {kueri}");
     assert_eq!(
-        kueri, 18,
+        kueri, 19,
         "prop bersama (5); halaman (2); statistik (1); relasi posker dan pengguna (2); jadwal (1); sepuluh dropdown data induk (8 terbaca) — poli kosong tidak diqueri"
     );
 
@@ -1543,7 +1543,7 @@ async fn performa_sdm_perawat(app: Application) -> laravel::Result<()> {
     let kueri = kueri_konstan(SEDIKIT, BANYAK, siapkan, baca).await?;
     eprintln!("kueri halaman daftar perawat: {kueri}");
     assert_eq!(
-        kueri, 17,
+        kueri, 18,
         "prop bersama (5); halaman (2); statistik (1); relasi posker dan pengguna (2); sepuluh dropdown data induk (7 terbaca)"
     );
 
@@ -1581,7 +1581,7 @@ async fn performa_sdm_lisensi(app: Application) -> laravel::Result<()> {
     let kueri = kueri_konstan(SEDIKIT, BANYAK, siapkan, baca).await?;
     eprintln!("kueri halaman lisensi: {kueri}");
     assert_eq!(
-        kueri, 10,
+        kueri, 11,
         "prop bersama (5); daftar terpaginasi (2); nama dokter halaman (1); peringatan (2)"
     );
 
@@ -1627,7 +1627,7 @@ async fn performa_sdm_dokter_subspesialis(app: Application) -> laravel::Result<(
     let jumlah = hitung.total();
     eprintln!("kueri satu kali memasang ulang: {jumlah}");
     assert_eq!(
-        jumlah, 7,
+        jumlah, 8,
         "rantai izin (2); turunkan penanda utama (1); cek ada (1); perbarui (1); baca ada (1); baca ulang (1)"
     );
 
@@ -1675,7 +1675,7 @@ async fn performa_sdm_payroll(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menyajikan gaji ulang: {jumlah}");
     assert_eq!(
-        jumlah, 6,
+        jumlah, 7,
         "rantai izin (2); baca periode (1); hitung PPh (0, tabel murni); cek nomor (1); perbarui (1); hitung gaji (0)"
     );
 
@@ -1710,7 +1710,7 @@ async fn performa_sdm_residensi(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali jadwal bentrok: {jumlah}");
     assert_eq!(
-        jumlah, 5,
+        jumlah, 6,
         "rantai izin (2); cek bentrok (1); galat (0) — tidak ada penulisan"
     );
 
@@ -1746,7 +1746,7 @@ async fn performa_sdm_penelitian(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali ubah status penelitian: {jumlah}");
     assert_eq!(
-        jumlah, 6,
+        jumlah, 7,
         "rantai izin (2); baca penelitian (1); baca status (0, enum murni); tulis (1); baca ulang (1)"
     );
 
@@ -1817,7 +1817,7 @@ async fn performa_akuntansi_jurnal(app: Application) -> laravel::Result<()> {
     let kueri = kueri_konstan(SEDIKIT, BANYAK, siapkan, baca).await?;
     eprintln!("kueri halaman daftar jurnal: {kueri}");
     assert_eq!(
-        kueri, 10,
+        kueri, 11,
         "prop bersama (5); daftar terpaginasi (2); rincian halaman (1); nama COA (1); pilihan COA (1)"
     );
 
@@ -1864,7 +1864,7 @@ async fn performa_akuntansi_jurnal_simpan(app: Application) -> laravel::Result<(
     let jumlah = hitung.total();
     eprintln!("kueri satu kali simpan jurnal: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 8 kueri.
-    assert_eq!(jumlah, 8, "terukur pada eksekusi pertama 2026-12-11: 8 kueri");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     let mut n = 0;

@@ -127,12 +127,22 @@ export default function Kasir(props: Props) {
                                     <td className="px-3 py-3 text-right whitespace-nowrap">{rupiah(k.total)}</td>
                                     <td className="px-3 py-3 text-right whitespace-nowrap">{rupiah(k.kembalian)}</td>
                                     <td className="px-3 py-3 text-right whitespace-nowrap">
-                                        <Link
-                                            href={`/kasir/pembayaran/${encodeURIComponent(k.kode_faktur)}`}
-                                            className={btnSecondary}
-                                        >
-                                            {s.pembayaranKasir}
-                                        </Link>
+                                        <span className="inline-flex gap-2">
+                                            <Link
+                                                href={`/kasir/pembayaran/${encodeURIComponent(k.kode_faktur)}`}
+                                                className={btnSecondary}
+                                            >
+                                                {s.pembayaranKasir}
+                                            </Link>
+                                            <a
+                                                href={`/kasir/${encodeURIComponent(k.kode_faktur)}/cetak`}
+                                                target="_blank"
+                                                rel="noreferrer"
+                                                className={btnSecondary}
+                                            >
+                                                Cetak
+                                            </a>
+                                        </span>
                                     </td>
                                 </tr>
                             ))}

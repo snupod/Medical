@@ -17,6 +17,26 @@ pub const TABEL_TIDAK_DIBUAT_ULANG: &[(&str, &str)] = &[
     ("kipis", "tabel mati yang tak dipakai (#011)"),
     ("lis_hasil_masuk_log", "tanpa rute hidup; tak ditulis ulang (#011)"),
     ("lis_vendors", "tanpa rute hidup; tak ditulis ulang (#011)"),
+    (
+        "odontogram_details",
+        "kembar odontogram; detail tersimpan pada odontogram (#030, R-08)",
+    ),
+    (
+        "odontograms",
+        "nama jamak lawas; yang dibuat ulang odontogram (#030, R-08)",
+    ),
+    (
+        "pelayanan_rujukans",
+        "sudah didrop aplikasi lama; yang hidup pelayanan_rujukan (#030, R-08)",
+    ),
+    (
+        "radiologis",
+        "kembar radiologi_jenis/radiologi_pemeriksaans; tak dibuat ulang (#030, R-08)",
+    ),
+    (
+        "rujukans",
+        "sudah didrop aplikasi lama; yang hidup pelayanan_rujukan (#030, R-08)",
+    ),
 ];
 
 /// Satu modul bisnis.
@@ -197,7 +217,6 @@ pub const DAFTAR: &[Modul] = &[
             "polis",
             "radiologi_jenis",
             "radiologi_pemeriksaans",
-            "radiologis",
             "saranas",
             "spesialis",
             "subspesialis",
@@ -492,8 +511,6 @@ pub const DAFTAR: &[Modul] = &[
             "kelahirans",
             "obstetri_pemeriksaans",
             "odontogram",
-            "odontogram_details",
-            "odontograms",
             "operasis",
             "pelayanan_penilaians",
             "pelayanan_permintaans",
@@ -501,7 +518,6 @@ pub const DAFTAR: &[Modul] = &[
             "pelayanan_rekonsiliasi_obats",
             "pelayanan_rujukan",
             "pelayanan_rujukan_detail",
-            "pelayanan_rujukans",
             "pelayanan_so_perawats",
             "pelayanan_soap_bidan_diets",
             "pelayanan_soap_bidan_icds",
@@ -520,7 +536,6 @@ pub const DAFTAR: &[Modul] = &[
             "permintaan_cetak",
             "persalinans",
             "protokol_intervensi_baeps",
-            "rujukans",
             "surats",
             "triases",
             "visites",

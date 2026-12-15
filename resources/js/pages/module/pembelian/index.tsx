@@ -65,6 +65,7 @@ export default function Pembelian(props: Props) {
     const [tglPembelian, setTglPembelian] = useState('');
     const [items, setItems] = useState<ItemForm[]>([itemKosong()]);
     const [mengirim, setMengirim] = useState(false);
+    const [tersimpan, setTersimpan] = useState('');
     const [galat, setGalat] = useState('');
     const [toast, setToast] = useState<{ pesan: string; kunci: number } | null>(null);
 
@@ -140,6 +141,7 @@ export default function Pembelian(props: Props) {
                     })),
             });
             setToast({ pesan: balasan.message ?? s.tersimpan, kunci: Date.now() });
+            setTersimpan(nomorFaktur);
             setNomorFaktur('');
             setItems([itemKosong()]);
         } catch (e) {
@@ -160,6 +162,19 @@ export default function Pembelian(props: Props) {
                     labelTutup={s.tutup}
                     onTutup={() => setToast(null)}
                 />
+            ) : null}
+
+            {tersimpan ? (
+                <p className="mt-3">
+                    <a
+                        href={`/pembelian/${encodeURIComponent(tersimpan)}/cetak`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={btnSecondary}
+                    >
+                        Cetak Faktur {tersimpan}
+                    </a>
+                </p>
             ) : null}
 
             <h1 className="mt-2 text-2xl font-bold">{props.title}</h1>

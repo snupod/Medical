@@ -325,9 +325,7 @@ pub async fn aliran_monitor_publik(
 }
 
 /// Data papan antrian publik bertoken dengan nama pasien dibuang.
-pub async fn data_monitor_publik(
-    Query(saringan): Query<monitor::SaringanMonitor>,
-) -> laravel::Result<Json<Value>> {
+pub async fn data_monitor_publik(Query(saringan): Query<monitor::SaringanMonitor>) -> laravel::Result<Json<Value>> {
     Ok(Json(monitor::data_antrian_publik(&saringan).await?))
 }
 
@@ -510,6 +508,34 @@ pub async fn online_ambil_antrian(Valid(input): Valid<online::MasukanAntrian>) -
     }
 }
 
+/// Saringan cetak nomor antrean online; bentuknya sama dengan kueri halaman lama.
+#[laravel::query]
+#[derive(Serialize)]
+pub struct SaringanCetakAntrian {
+    pub no_rm: Option<String>,
+    pub nomor_antrian: Option<String>,
+    pub tanggal_daftar: Option<String>,
+    pub poli: Option<String>,
+    pub dokter: Option<String>,
+}
+
+/// Halaman cetak nomor antrean online; peramban mencetaknya sendiri pada kertas kecil.
+pub async fn online_cetak_antrian(Query(saringan): Query<SaringanCetakAntrian>) -> laravel::Result<Page> {
+    let cetak = online::data_cetak_antrian(
+        saringan.no_rm,
+        saringan.nomor_antrian,
+        saringan.tanggal_daftar,
+        saringan.poli,
+        saringan.dokter,
+    )
+    .await?;
+
+    Ok(inertia::render(
+        "module/pendaftaran-online/cetak",
+        json!({ "cetak": cetak }),
+    ))
+}
+
 pub async fn online_daftar_baru(Valid(input): Valid<online::MasukanBaru>) -> laravel::Result<Redirect> {
     let (_pasien, nomor_antrian) = online::daftar_baru(input).await?;
 
@@ -685,6 +711,7 @@ fn routes_anjungan(route: &mut Router) {
 /// Pendaftaran online publik dengan batas laju 30 permintaan per menit, seperti lama.
 fn routes_online(route: &mut Router) {
     route.get("/pendaftaran-online", online_index);
+    route.get("/pendaftaran-online/cetak-antrian", online_cetak_antrian);
     route.post("/pendaftaran-online/ambil-antrian", online_ambil_antrian);
     route.post("/pendaftaran-online/add", online_daftar_baru);
 }

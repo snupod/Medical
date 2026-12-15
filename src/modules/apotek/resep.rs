@@ -188,9 +188,7 @@ async fn nama_pasien(reseps: &[Resep]) -> laravel::Result<std::collections::BTre
 
 /// Detail satu resep beserta temuan gerbang dan audit bypass-nya; tanpa mengubah apa pun.
 pub async fn detail(resep_id: i64, tanggal_pulang: Option<Date>) -> laravel::Result<Value> {
-    let resep = Resep::find(resep_id)
-        .await?
-        .ok_or_else(|| laravel::Error::msg("Resep tidak ditemukan."))?;
+    let resep = Resep::find(resep_id).await?.ok_or_else(|| laravel::abort(404))?;
     let konteks = penyusun::untuk_resep(&resep, tanggal_pulang).await?;
     let hasil = gerbang::periksa(&konteks);
     let pasien = pasien_resep(&resep).await?;

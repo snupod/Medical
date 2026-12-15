@@ -129,14 +129,20 @@ pub async fn hitung_indikator(input: MasukanIndikator) -> Result<SirsIndikator, 
     simpan_indikator(tanggal, &hasil).await
 }
 
-/// Episode admisi yang beririsan dengan rentang [awal bulan, tanggal acuan]; tanggal akhir
-/// membatasi bacaan admisi agar halaman tidak memuat seluruh tabel.
+/// Episode admisi yang beririsan dengan rentang [awal bulan, tanggal acuan]; kedua batas
+/// rentang itu membatasi bacaan admisi agar halaman tidak memuat seluruh tabel. Episode yang
+/// sudah keluar sebelum awal bulan tidak pernah menyumbang hari perawatan maupun cacahan
+/// tanggal acuan, jadi ia disaring di kueri (R-07).
 async fn kumpulan_episode(acuan: &AcuanIndikator, _tanggal: jiff::civil::Date) -> Result<Vec<Episode>, Galat> {
-    let batas_akhir =
-        jiff::Timestamp::from_second((acuan.tanggal + 2_440_588) * 86_400 + 86_399).expect("hari unix sah");
+    let batas_akhir = jiff::Timestamp::from_second((acuan.tanggal + 1) * 86_400 - 1).expect("hari unix sah");
+    let batas_awal = jiff::Timestamp::from_second(acuan.awal_bulan * 86_400).expect("hari unix sah");
 
     let admisi = crate::modules::rawat_inap::Admisi::query()
         .filter(crate::modules::rawat_inap::Admisi::tanggal_masuk.le(batas_akhir))
+        .filter(
+            crate::modules::rawat_inap::Admisi::tanggal_keluar.is_null()
+                | crate::modules::rawat_inap::Admisi::tanggal_keluar.ge(batas_awal),
+        )
         .get()
         .await
         .map_err(galat_sistem)?;
@@ -334,6 +340,89 @@ pub async fn baca(laporan_id: i64) -> Result<LaporanSirs, Galat> {
         .ok_or_else(|| galat_aturan("Laporan SIRS tidak ditemukan."))
 }
 
+/// Ekspor satu laporan SIRS sebagai CSV: berkasnya dinamai jenis dan periodenya, isinya satu
+/// baris data laporan itu (header Indonesia, pemisah `;` untuk Excel lokal). Kunci payload di
+/// luar kolom baku ikut sebagai kolom tambahan urut abjad, supaya RL1–RL5 berbagi satu bentuk.
+pub async fn ekspor(laporan_id: i64) -> Result<(String, String), Galat> {
+    let laporan = LaporanSirs::query()
+        .filter(LaporanSirs::id.eq(laporan_id))
+        .first()
+        .await
+        .map_err(galat_sistem)?
+        .ok_or_else(|| Galat::baru(JenisGalat::TidakAda, "Laporan SIRS tidak ditemukan.".to_owned()))?;
+
+    Ok((
+        format!("sirs-{}-{}.csv", laporan.jenis, laporan.periode),
+        csv_laporan(&laporan),
+    ))
+}
+
+/// Susun isi CSV satu laporan SIRS dengan BOM UTF-8 agar Excel membaca aksennya dengan benar.
+fn csv_laporan(laporan: &LaporanSirs) -> String {
+    const DIKENAL: [&str; 5] = ["jenis", "periode", "total_bed", "terisi", "disusun_pada"];
+    let payload = laporan.payload.clone().unwrap_or_else(|| serde_json::json!({}));
+    let mut ekstra: Vec<String> = payload
+        .as_object()
+        .map(|objek| {
+            objek
+                .keys()
+                .filter(|kunci| !DIKENAL.contains(&kunci.as_str()))
+                .cloned()
+                .collect()
+        })
+        .unwrap_or_default();
+    ekstra.sort();
+
+    let ambil = |kunci: &str| payload.get(kunci).map(nilai_json).unwrap_or_default();
+    let mut kepala: Vec<String> = ["Jenis", "Periode", "Status", "Total Bed", "Terisi", "Disusun Pada"]
+        .iter()
+        .map(|s| s.to_string())
+        .collect();
+    kepala.extend(ekstra.iter().cloned());
+    kepala.extend(
+        ["Dibuat Oleh", "Dibuat Pada", "Diperbarui Pada", "Respons"]
+            .iter()
+            .map(|s| s.to_string()),
+    );
+
+    let mut baris: Vec<String> = vec![
+        laporan.jenis.clone(),
+        laporan.periode.clone(),
+        laporan.status.clone(),
+        ambil("total_bed"),
+        ambil("terisi"),
+        ambil("disusun_pada"),
+    ];
+    baris.extend(ekstra.iter().map(|kunci| ambil(kunci)));
+    baris.push(laporan.dibuat_oleh.map(|id| id.to_string()).unwrap_or_default());
+    baris.push(laporan.created_at.map(|t| t.to_string()).unwrap_or_default());
+    baris.push(laporan.updated_at.map(|t| t.to_string()).unwrap_or_default());
+    baris.push(laporan.response.clone().unwrap_or_default());
+
+    let susun_baris = |sel: Vec<String>| sel.iter().map(|s| sel_csv(s)).collect::<Vec<_>>().join(";");
+    format!("\u{FEFF}{}\n{}\n", susun_baris(kepala), susun_baris(baris))
+}
+
+/// Satu sel CSV: dikutip bila memuat pemisah, kutip, atau baris baru.
+fn sel_csv(teks: &str) -> String {
+    if teks.contains([';', '"', '\n', '\r']) {
+        format!("\"{}\"", teks.replace('"', "\"\""))
+    } else {
+        teks.to_owned()
+    }
+}
+
+/// Nilai JSON sebagai teks sel CSV; objek dan larik ditulis sebagai JSON ringkas.
+fn nilai_json(nilai: &serde_json::Value) -> String {
+    match nilai {
+        serde_json::Value::Null => String::new(),
+        serde_json::Value::String(teks) => teks.clone(),
+        serde_json::Value::Bool(b) => b.to_string(),
+        serde_json::Value::Number(angka) => angka.to_string(),
+        kompleks @ (serde_json::Value::Array(_) | serde_json::Value::Object(_)) => kompleks.to_string(),
+    }
+}
+
 /// Katalog RL golongan penyakit satu formulir, urut nomor daftarnya.
 /// TODO(wiring): halaman formulir RL 1-5 belum diporting; aksinya menyusul dipasang.
 #[allow(dead_code)]
@@ -348,15 +437,15 @@ pub async fn katalog(form: &str) -> laravel::Result<Vec<RlGolonganPenyakit>> {
 
 /// Keadaan tempat tidur ranap dari modul rawat inap: total dan yang berstatus terisi.
 async fn keadaan_tidur() -> Result<KeadaanTidur, Galat> {
-    let semua = crate::modules::rawat_inap::TempatTidur::query()
-        .get()
+    type Tidur = crate::modules::rawat_inap::TempatTidur;
+    let total_bed = Tidur::query().count().await.map_err(galat_sistem)? as i64;
+    let terisi = Tidur::query()
+        .filter(Tidur::status.eq("terisi"))
+        .count()
         .await
-        .map_err(galat_sistem)?;
+        .map_err(galat_sistem)? as i64;
 
-    Ok(KeadaanTidur {
-        total_bed: semua.len() as i64,
-        terisi: semua.iter().filter(|t| t.status == "terisi").count() as i64,
-    })
+    Ok(KeadaanTidur { total_bed, terisi })
 }
 
 fn galat_aturan(pesan: &str) -> Galat {

@@ -123,6 +123,23 @@ export default function PendaftaranOnline(props: Props) {
                         <p className="mt-1 font-mono text-5xl font-black text-teal-700 dark:text-teal-300">
                             {nomorAntrian}
                         </p>
+                        {page.props.flash.no_rm && page.props.flash.tanggal_daftar ? (
+                            <a
+                                href={`/pendaftaran-online/cetak-antrian?${new URLSearchParams({
+                                    no_rm: page.props.flash.no_rm,
+                                    nomor_antrian: nomorAntrian,
+                                    tanggal_daftar: page.props.flash.tanggal_daftar,
+                                    poli: page.props.flash.poli_nama ?? '',
+                                    dokter: page.props.flash.dokter_nama ?? '',
+                                }).toString()}`}
+                                target="_blank"
+                                rel="noreferrer"
+                                className="mt-3 inline-flex items-center gap-2 rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white"
+                            >
+                                <i className="fa-solid fa-print" aria-hidden="true" />
+                                Cetak Nomor Antrian
+                            </a>
+                        ) : null}
                     </div>
                 ) : null}
 

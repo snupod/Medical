@@ -1,6 +1,6 @@
 //! Aksi pembelian (`Pembelian_Controller` aplikasi lama): halaman, simpan faktur beserta
-//! rinciannya dan stok hasilnya, serta pembentukan nomor faktur. Nomor dokumen PDF belum
-//! diporting (lihat catatan laporan).
+//! rinciannya dan stok hasilnya, pembentukan nomor faktur, dan data cetak fakturnya
+//! (halaman cetak peramban menggantikan PDF server).
 
 use laravel::db;
 use laravel::inertia::{self, Page};
@@ -106,6 +106,109 @@ pub async fn nomor_faktur(jenis: &str) -> laravel::Result<String> {
         .map(|p| p.nomor_faktur);
 
     Ok(domain::nomor_berikut_tanggal(&awalan, terakhir.as_deref()))
+}
+
+/// Data cetak faktur pembelian menurut nomornya, seperti `generatePdf` lama:
+/// header faktur dan rincian obat atau inventaris menurut jenis pembeliannya.
+/// Nomor faktur yang tidak dikenal menjawab 404.
+pub async fn data_cetak(nomor_faktur: &str) -> laravel::Result<serde_json::Value> {
+    let pembelian = Pembelian::query()
+        .filter(Pembelian::nomor_faktur.eq(nomor_faktur))
+        .first()
+        .await?
+        .ok_or_else(|| laravel::abort(404))?;
+    let details = rincian_cetak(&pembelian).await?;
+    let pengaturan = super::pengaturan_gudang::pengaturan_web().await?;
+
+    Ok(json!({
+        "pembelian": serde_json::to_value(&pembelian).expect("pembelian terserialisasi"),
+        "details": details,
+        "nama_klinik": pengaturan.as_ref().and_then(|p| p.nama.clone()),
+        "alamat_klinik": pengaturan.as_ref().and_then(|p| p.alamat.clone()),
+        "telepon_klinik": pengaturan.as_ref().and_then(|p| p.no_telp.clone()),
+        "tanggal_jatuh_tempo": pembelian.tanggal_jatuh_tempo.clone().unwrap_or_else(|| "-".to_owned()),
+        "ppn_display": ppn_display(pembelian.pajak_ppn.as_deref()),
+    }))
+}
+
+/// Rincian cetak satu faktur: obat/alkes atau inventaris menurut jenis pembeliannya.
+async fn rincian_cetak(pembelian: &Pembelian) -> laravel::Result<Vec<serde_json::Value>> {
+    if matches!(pembelian.jenis_pembelian.as_deref(), Some("obat") | Some("obat_klinik")) {
+        rincian_obat_cetak(&pembelian.nomor_faktur).await
+    } else {
+        rincian_inventaris_cetak(&pembelian.nomor_faktur).await
+    }
+}
+
+/// Rincian cetak obat/alkes satu faktur.
+async fn rincian_obat_cetak(nomor_faktur: &str) -> laravel::Result<Vec<serde_json::Value>> {
+    let baris: Vec<PembelianObatDetail> = PembelianObatDetail::query()
+        .filter(PembelianObatDetail::nomor_faktur.eq(nomor_faktur))
+        .order_by(PembelianObatDetail::id)
+        .get()
+        .await?;
+
+    Ok(baris
+        .iter()
+        .map(|d| {
+            json!({
+                "nama_barang": d.nama_obat_alkes,
+                "qty": domain::angka_dari(&d.qty),
+                "harga_satuan": domain::angka_dari(&d.harga_satuan),
+                "expired": format_expired(&d.exp),
+                "diskon": d.diskon,
+                "batch": if d.batch.is_empty() { "-".to_owned() } else { d.batch.clone() },
+                "subtotal": domain::angka_dari(&d.sub_total),
+            })
+        })
+        .collect())
+}
+
+/// Rincian cetak inventaris satu faktur; subtotalnya qty kali harga barang.
+async fn rincian_inventaris_cetak(kode: &str) -> laravel::Result<Vec<serde_json::Value>> {
+    let baris: Vec<PembelianInventarisDetail> = PembelianInventarisDetail::query()
+        .filter(PembelianInventarisDetail::kode.eq(kode))
+        .order_by(PembelianInventarisDetail::id)
+        .get()
+        .await?;
+
+    Ok(baris
+        .iter()
+        .map(|d| {
+            json!({
+                "nama_barang": d.nama_barang,
+                "qty": domain::angka_dari(&d.qty_barang),
+                "harga_satuan": domain::angka_dari(&d.harga_barang),
+                "expired": format_expired(&d.masa_akhir_penggunaan),
+                "diskon": "0%",
+                "batch": d.batch.clone().unwrap_or_else(|| "-".to_owned()),
+                "subtotal": domain::angka_dari(&d.qty_barang) * domain::angka_dari(&d.harga_barang),
+            })
+        })
+        .collect())
+}
+
+/// Teks PPN cetak seperti lama: persen bila lebih dari nol, selain itu `0%`.
+fn ppn_display(pajak_ppn: Option<&str>) -> String {
+    let persen = domain::angka_dari(pajak_ppn.unwrap_or("0"));
+
+    if persen > 0.0 {
+        format!("{persen}%")
+    } else {
+        "0%".to_owned()
+    }
+}
+
+/// Tanggal kedaluwarsa cetak `MM/YYYY` seperti lama; teks lain apa adanya, kosong menjadi `-`.
+fn format_expired(expired: &str) -> String {
+    if expired.is_empty() {
+        return "-".to_owned();
+    }
+    if expired.len() == 7 && expired.as_bytes().get(4) == Some(&b'-') {
+        return format!("{}/{}", &expired[5..], &expired[..4]);
+    }
+
+    expired.to_owned()
 }
 
 /// Simpan faktur pembelian: header, rincian, stok hasilnya, dan harga jualnya

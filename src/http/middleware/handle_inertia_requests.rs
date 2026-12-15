@@ -110,7 +110,8 @@ async fn prop_web_setting() -> laravel::Result<serde_json::Value> {
     })?)
 }
 
-/// Pesan flash lama memakai kunci `success`, `error`, dan `nomor_antrian` di sesi; kuncinya
+/// Pesan flash lama memakai kunci `success`, `error`, dan `nomor_antrian` di sesi; kunci
+/// rincian antrean online (`no_rm` dst.) ikut diteruskan untuk tautan cetaknya. Kuncinya
 /// selalu ada di prop, bernilai `null` bila tidak diisi.
 fn prop_flash(session: Option<&Session>) -> serde_json::Value {
     let ambil = |kunci: &str| {
@@ -123,6 +124,10 @@ fn prop_flash(session: Option<&Session>) -> serde_json::Value {
         "success": ambil("success"),
         "error": ambil("error"),
         "nomor_antrian": ambil("nomor_antrian"),
+        "no_rm": ambil("no_rm"),
+        "tanggal_daftar": ambil("tanggal_daftar"),
+        "poli_nama": ambil("poli_nama"),
+        "dokter_nama": ambil("dokter_nama"),
     })
 }
 

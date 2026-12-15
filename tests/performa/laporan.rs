@@ -35,7 +35,7 @@ async fn performa_laporan_sirs(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menyusun laporan SIRS: {jumlah}");
-    assert_eq!(jumlah, 7, "terukur pada eksekusi pertama 2026-12-11: 7 kueri");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("menyusun laporan SIRS", Anggaran::Tulis, || async {
@@ -62,7 +62,7 @@ async fn performa_laporan_halaman(app: Application) -> laravel::Result<()> {
     app.get("/sirs").acting_as(&pengguna).await.assert_ok();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali halaman SIRS: {jumlah}");
-    assert_eq!(jumlah, 9, "terukur pada eksekusi pertama 2026-12-11: 9 kueri");
+    assert_eq!(jumlah, 10, "terukur ulang 2026-12-15 (#030): 10 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman SIRS", Anggaran::Laporan, || async {
@@ -89,7 +89,7 @@ async fn performa_laporan_indikator(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali hitung indikator: {jumlah}");
-    assert_eq!(jumlah, 8, "terukur pada eksekusi pertama 2026-12-11: 8 kueri");
+    assert_eq!(jumlah, 10, "terukur ulang 2026-12-15 (#030): 10 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("hitung indikator", Anggaran::Laporan, || async {

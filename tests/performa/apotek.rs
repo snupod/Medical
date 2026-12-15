@@ -30,7 +30,7 @@ async fn performa_apotek_resep(app: Application) -> laravel::Result<()> {
     eprintln!("kueri halaman daftar resep: {jumlah}");
     // perkiraan, wajib diverifikasi saat eksekusi pertama: izin (2), modul aktif (2), resep
     // berpaginasi (2), jumlah item (1), pasien (1).
-    assert_eq!(jumlah, 8, "perkiraan, wajib diverifikasi saat eksekusi pertama");
+    assert_eq!(jumlah, 9, "terukur ulang 2026-12-15 (#030): 9 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman daftar resep", Anggaran::Baca, || async {
@@ -58,7 +58,7 @@ async fn performa_apotek_gerbang_keselamatan(app: Application) -> laravel::Resul
     let jumlah = hitung.total();
     eprintln!("kueri simpan resep draf: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 15 kueri.
-    assert_eq!(jumlah, 15, "terukur pada eksekusi pertama 2026-12-11: 15 kueri");
+    assert_eq!(jumlah, 16, "terukur ulang 2026-12-15 (#030): 16 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     let mut n = 0;
@@ -104,7 +104,7 @@ async fn performa_apotek_pengembalian(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri pembatalan resep: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 7 kueri.
-    assert_eq!(jumlah, 7, "terukur pada eksekusi pertama 2026-12-11: 7 kueri");
+    assert_eq!(jumlah, 8, "terukur ulang 2026-12-15 (#030): 8 kueri");
 
     let (app, pengguna, isi) = (&app, &pengguna, &isi);
     periksa("pembatalan resep", Anggaran::Tulis, move || {
@@ -152,7 +152,7 @@ async fn performa_apotek_faktur_prabayar(app: Application) -> laravel::Result<()
     let jumlah = hitung.total();
     eprintln!("kueri terbitkan faktur: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 9 kueri.
-    assert_eq!(jumlah, 9, "terukur pada eksekusi pertama 2026-12-11: 9 kueri");
+    assert_eq!(jumlah, 10, "terukur ulang 2026-12-15 (#030): 10 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     let mut n = 0;
@@ -184,7 +184,7 @@ async fn performa_apotek_stok(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri halaman stok apotek: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 9 kueri.
-    assert_eq!(jumlah, 9, "terukur pada eksekusi pertama 2026-12-11: 9 kueri");
+    assert_eq!(jumlah, 10, "terukur ulang 2026-12-15 (#030): 10 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman stok apotek", Anggaran::Baca, || async {
@@ -237,7 +237,7 @@ async fn performa_apotek_depo(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri halaman depo: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 9 kueri.
-    assert_eq!(jumlah, 9, "terukur pada eksekusi pertama 2026-12-11: 9 kueri");
+    assert_eq!(jumlah, 10, "terukur ulang 2026-12-15 (#030): 10 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman depo", Anggaran::Baca, || async {

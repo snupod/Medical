@@ -143,12 +143,12 @@ pub async fn catat_kelahiran(masukan: MasukanKelahiran) -> laravel::Result<Kelah
 
 /// Daftar pemeriksaan kehamilan terbaru lebih dahulu untuk halaman persalinan.
 pub async fn daftar_periksa() -> laravel::Result<Vec<ObstetriPemeriksaan>> {
-    Ok(ObstetriPemeriksaan::query()
+    ObstetriPemeriksaan::query()
         .order_by(ObstetriPemeriksaan::created_at.desc())
         .order_by(ObstetriPemeriksaan::id.desc())
         .limit(50)
         .get()
-        .await?)
+        .await
 }
 
 /// Daftar persalinan terbaru lebih dahulu; tiap baris adalah objek JSON modelnya ditambah

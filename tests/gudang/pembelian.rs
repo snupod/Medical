@@ -215,3 +215,46 @@ async fn peringatan_gudang_pembelian_tanpa_peringatan(app: Application) -> larav
 
     Ok(())
 }
+
+/// Halaman cetak faktur pembelian menampilkan faktur dan rincian obatnya.
+#[laravel::test(app = aplikasi_uji)]
+async fn sukses_gudang_pembelian_cetak(app: Application) -> laravel::Result<()> {
+    let pengguna = dukungan::pengguna_gudang("gudang-pembelian-cetak@example.com").await?;
+
+    app.post("/pembelian/add")
+        .acting_as(&pengguna)
+        .json(dukungan::form_pembelian(
+            "obat",
+            "INV-UJI-00001",
+            "OBT-0001",
+            "Paracetamol",
+            5,
+        ))
+        .await
+        .assert_ok();
+
+    app.get("/pembelian/INV-UJI-00001/cetak")
+        .acting_as(&pengguna)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("module/pembelian/cetak")
+        .equals("cetak.pembelian.nomor_faktur", "INV-UJI-00001")
+        .equals("cetak.details.0.nama_barang", "Paracetamol")
+        .equals("cetak.details.0.subtotal", 5000.0);
+
+    Ok(())
+}
+
+/// Faktur yang tidak dikenal menjawab 404 pada cetakan.
+#[laravel::test(app = aplikasi_uji)]
+async fn gagal_gudang_pembelian_cetak_tak_ada(app: Application) -> laravel::Result<()> {
+    let pengguna = dukungan::pengguna_gudang("gudang-pembelian-cetak-salah@example.com").await?;
+
+    app.get("/pembelian/INV-UJI-TAK-ADA/cetak")
+        .acting_as(&pengguna)
+        .await
+        .assert_status(404);
+
+    Ok(())
+}

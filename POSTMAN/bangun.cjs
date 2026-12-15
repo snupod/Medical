@@ -277,6 +277,14 @@ const gudang = F(
         F('Permintaan (izin gudang.permintaan)', 'Permintaan barang antar klinik.', [
             R('POST', '/gudang/permintaan-barang', 'Simpan permintaan barang.'),
             R('POST', '/gudang/daftar-permintaan-barang/konfirmasi', 'Konfirmasi daftar permintaan.'),
+            R(
+                'GET',
+                '/gudang/permintaan-barang/{kode}/cetak',
+                'Halaman cetak faktur pengiriman A4 landscape (window.print; #030).',
+            ),
+            R('GET', '/api/gudang/aliran', 'Aliran SSE notifikasi permintaan barang gudang (stream abadi; #030).', {
+                murni: true,
+            }),
         ]),
         F('Pengeluaran (izin gudang.pengiriman)', 'Retur dan pengeluaran barang.', [
             R('POST', '/gudang/pengeluaran-barang', 'Simpan pengeluaran barang.'),
@@ -294,6 +302,11 @@ const gudang = F(
         F('Pembelian (izin gudang.penerimaan untuk simpan)', 'Halaman dan penyimpanan pembelian.', [
             R('GET', '/pembelian', 'Halaman pembelian.'),
             R('POST', '/pembelian/add', 'Simpan pembelian beserta stok dan harga jual hasilnya.'),
+            R(
+                'GET',
+                '/pembelian/{nomor_faktur}/cetak',
+                'Halaman cetak faktur pembelian A4 portrait (window.print; #030).',
+            ),
         ]),
         F(
             'Datamaster gudang (izin master_data.view / barang)',
@@ -508,9 +521,14 @@ const pendaftaran = F(
             R(
                 'POST',
                 '/pendaftaran-online/ambil-antrian',
-                'Ambil nomor antrean. Cetak antrian PDF belum diporting (menunggu keputusan PDF).',
+                'Ambil nomor antrean. Cetak nomor antrean kini via halaman cetak (#030).',
             ),
             R('POST', '/pendaftaran-online/add', 'Daftarkan pasien baru dari online.'),
+            R(
+                'GET',
+                '/pendaftaran-online/cetak-antrian?nomor_antrian={nomor}&poli_nama={poli}&tanggal={tanggal}',
+                'Halaman cetak nomor antrean 80x100mm (publik; parameter seperti lama; #030).',
+            ),
         ]),
     ],
 );
@@ -549,6 +567,13 @@ const rawatInap = F(
         F('Mutasi', 'Perpindahan kamar.', [
             R('GET', '/rawat-inap/mutasi', 'Daftar mutasi (izin rawat_inap.view).'),
             R('POST', '/rawat-inap/mutasi', 'Catat mutasi kamar (izin rawat_inap.mutasi).'),
+        ]),
+        F('Rencana klinis', 'Pembuatan rencana klinis oleh dokter (izin rawat_inap.planning; #030).', [
+            R(
+                'POST',
+                '/rawat-inap/rencana',
+                'Simpan rencana klinis: pasien diturunkan dari pendaftaran, status selalu proses.',
+            ),
         ]),
         F('Tarif kamar', 'Tarif per pasangan ruang-kelas, idempoten.', [
             R('GET', '/rawat-inap/tarif-kamar', 'Daftar tarif (izin rawat_inap.view).'),
@@ -817,11 +842,8 @@ const apotek = F(
             R('GET', '/api/apotek/KodeFakturBeliBebas', 'Kode faktur beli bebas.'),
             R('POST', '/api/apotek/kodeObat', 'Kode obat berikutnya.'),
             R('POST', '/api/apotek/hargaBebas', 'Harga bebas (handler sama dengan kodeObat).'),
-            R(
-                'GET',
-                '/api/apotek/print-resep',
-                'Cetak resep — menjawab "belum tersedia" sampai penyaji PDF diputuskan.',
-            ),
+            R('GET', '/api/apotek/print-resep', 'Data cetak resep pasien aktif (A5 via halaman cetak; #030).'),
+            R('GET', '/apotek/resep/{id}/cetak', 'Halaman cetak copy resep A5 portrait (window.print; #030).'),
         ]),
     ],
 );
@@ -954,6 +976,7 @@ const kasir = F(
                 'Catat pembayaran: subtotal dari rincian, kembalian dihitung server (izin kasir.transaksi).',
             ),
             R('POST', '/api/kasir/previewData', 'Pratinjau data pembayaran (izin kasir.view).'),
+            R('GET', '/kasir/{kode_faktur}/cetak', 'Halaman cetak bill kasir A5 landscape (window.print; #030).'),
             R('GET', '/kasir/tutup', 'Halaman tutup kas (izin kasir.tutup).'),
             R('POST', '/kasir/tutup', 'Simpan tutup kas: rekap tunai/non-tunai dan selisih (izin kasir.tutup).'),
             R('DELETE', '/kasir/tutup/{tanggal}', 'Buka kembali tutup kas tanggal terkait (izin kasir.tutup).'),
@@ -1039,12 +1062,13 @@ const bridging = F(
 const laporan = F(
     '17 · Laporan',
     'Antrean kirim laporan SIRS (RL1–RL5) dan indikator hunian (modul `laporan`). ' +
-        'Ekspor Excel tertunda. Status `Uji` di TUGAS.md.',
+        'Ekspor per laporan sebagai CSV (BOM UTF-8, pemisah titik koma; #030).',
     [
         R('GET', '/sirs', 'Halaman laporan SIRS (izin sirs.view).'),
         R('POST', '/sirs', 'Susun laporan periode terpilih (izin sirs.susun).'),
         R('POST', '/sirs/hitung', 'Hitung ulang laporan (izin sirs.susun).'),
         R('POST', '/sirs/{laporan}/kirim', 'Antrekan kirim laporan (izin sirs.kirim).'),
+        R('GET', '/sirs/{laporan}/ekspor', 'Unduh CSV satu laporan SIRS (izin sirs.view; #030).'),
     ],
 );
 

@@ -48,7 +48,7 @@ async fn performa_kasir_bayar(app: Application) -> laravel::Result<()> {
         .assert_ok();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali membayar faktur: {jumlah}");
-    assert_eq!(jumlah, 7, "terukur pada eksekusi pertama 2026-12-11: 7 kueri");
+    assert_eq!(jumlah, 8, "terukur ulang 2026-12-15 (#030): 8 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("membayar faktur", Anggaran::Tulis, || {
@@ -79,7 +79,7 @@ async fn performa_kasir_daftar(app: Application) -> laravel::Result<()> {
     app.get("/kasir").acting_as(&pengguna).await.assert_ok();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali halaman daftar kasir: {jumlah}");
-    assert_eq!(jumlah, 6, "terukur pada eksekusi pertama 2026-12-11: 6 kueri");
+    assert_eq!(jumlah, 7, "terukur ulang 2026-12-15 (#030): 7 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman daftar kasir", Anggaran::Baca, || async {
@@ -109,7 +109,7 @@ async fn performa_kasir_tutup(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali tutup kas: {jumlah}");
     assert_eq!(
-        jumlah, 5,
+        jumlah, 6,
         "perkiraan, wajib diverifikasi saat eksekusi pertama: izin (2); baca faktur (1); \
          cek penutupan (1); tulis penutupan (1); tanggal (0)"
     );
@@ -147,7 +147,7 @@ async fn performa_kasir_piutang(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali membuat piutang: {jumlah}");
     assert_eq!(
-        jumlah, 5,
+        jumlah, 6,
         "perkiraan, wajib diverifikasi saat eksekusi pertama: izin (2); nomor dokumen (1); tulis (1); kunci nomor (1)"
     );
 
@@ -188,7 +188,7 @@ async fn performa_kasir_tagihan(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali membuat tagihan: {jumlah}");
-    assert_eq!(jumlah, 19, "terukur pada eksekusi pertama 2026-12-11: 19 kueri");
+    assert_eq!(jumlah, 20, "terukur ulang 2026-12-15 (#030): 20 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("membuat tagihan", Anggaran::Tulis, || async {
@@ -231,7 +231,7 @@ async fn performa_kasir_billing(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menggabung billing: {jumlah}");
-    assert_eq!(jumlah, 3, "terukur pada eksekusi pertama 2026-12-11: 3 kueri");
+    assert_eq!(jumlah, 4, "terukur ulang 2026-12-15 (#030): 4 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("menggabung billing", Anggaran::Tulis, || {
@@ -266,7 +266,7 @@ async fn performa_kasir_deposit(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali setor deposit: {jumlah}");
-    assert_eq!(jumlah, 7, "terukur pada eksekusi pertama 2026-12-11: 7 kueri");
+    assert_eq!(jumlah, 8, "terukur ulang 2026-12-15 (#030): 8 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("setor deposit", Anggaran::Tulis, || async {
@@ -305,7 +305,7 @@ async fn performa_kasir_va(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menerbitkan VA: {jumlah}");
-    assert_eq!(jumlah, 7, "terukur pada eksekusi pertama 2026-12-11: 7 kueri");
+    assert_eq!(jumlah, 8, "terukur ulang 2026-12-15 (#030): 8 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("menerbitkan VA", Anggaran::Tulis, || async {

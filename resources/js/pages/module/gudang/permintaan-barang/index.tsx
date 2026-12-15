@@ -1,6 +1,7 @@
-import { useForm, usePage } from '@inertiajs/react';
-import { useState } from 'react';
+import { router, useForm, usePage } from '@inertiajs/react';
+import { useEffect, useState } from 'react';
 
+import { aliranPermintaan } from '../../../../api';
 import { kamus } from '../../../../bahasa';
 import { btnPrimary, btnSecondary, Field, Flash, inputCls } from '../../../../components/Controls';
 import AppLayout from '../../../../layouts/AppLayout';
@@ -51,6 +52,12 @@ interface ItemForm {
 export default function PermintaanBarang(props: Props) {
     const { tampilan } = usePage<SharedProps>().props;
     const s = kamus[tampilan.bahasa];
+
+    // Muat ulang daftar saat permintaan berubah dari gudang utama atau klinik lain.
+    useEffect(() => {
+        const tutup = aliranPermintaan(() => router.reload());
+        return tutup;
+    }, []);
 
     const form = useForm({
         kode_request: '',
@@ -253,6 +260,7 @@ export default function PermintaanBarang(props: Props) {
                                 <th className="px-4 py-3 text-xs font-semibold tracking-wider text-stone-500 uppercase dark:text-stone-400">
                                     {s.namaKlinik}
                                 </th>
+                                <th className="px-4 py-3 text-xs font-semibold tracking-wider text-stone-500 uppercase dark:text-stone-400" />
                             </tr>
                         </thead>
                         <tbody>
@@ -264,11 +272,21 @@ export default function PermintaanBarang(props: Props) {
                                     <td className="px-4 py-3 font-mono text-xs">{k.kode_request}</td>
                                     <td className="px-4 py-3 whitespace-nowrap">{k.tanggal_request}</td>
                                     <td className="px-4 py-3 whitespace-nowrap">{k.nama_klinik}</td>
+                                    <td className="px-4 py-3 whitespace-nowrap">
+                                        <a
+                                            href={`/gudang/permintaan-barang/${encodeURIComponent(k.kode_request)}/cetak`}
+                                            target="_blank"
+                                            rel="noreferrer"
+                                            className={btnSecondary}
+                                        >
+                                            Cetak
+                                        </a>
+                                    </td>
                                 </tr>
                             ))}
                             {props.data_kirim.length === 0 ? (
                                 <tr>
-                                    <td colSpan={3} className="px-4 py-8 text-center text-stone-500">
+                                    <td colSpan={4} className="px-4 py-8 text-center text-stone-500">
                                         {s.kosong}
                                     </td>
                                 </tr>

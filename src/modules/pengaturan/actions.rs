@@ -70,10 +70,7 @@ pub async fn simpan_identitas(pengguna_id: i64, input: &Identitas) -> laravel::R
 pub async fn buat_token_monitor(pengguna_id: i64) -> laravel::Result<String> {
     periksa_izin(pengguna_id, "settings.update").await?;
 
-    let token = format!(
-        "monitor-{}",
-        laravel::str::uuid().to_string().replace('-', "")
-    );
+    let token = format!("monitor-{}", laravel::str::uuid().to_string().replace('-', ""));
 
     if let Some(mut pengaturan) = WebSetting::query().order_by(WebSetting::id).first().await? {
         pengaturan

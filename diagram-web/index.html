@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="id">
+    <head>
+        <meta charset="utf-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>medisarva-v2 — Diagram Arsitektur</title>
+        <link rel="stylesheet" href="style.css" />
+    </head>
+    <body>
+        <header class="topbar">
+            <div class="brand">
+                <span class="logo">◈</span>
+                <div><strong>medisarva-v2</strong><small>Diagram Arsitektur · SIMRS Laravel Rust</small></div>
+            </div>
+            <span class="seg"
+                ><span class="seg-btn active">Alur Pengguna: Login → Dashboard → Menu → Selesai</span></span
+            >
+            <input
+                id="search"
+                type="search"
+                placeholder="Cari modul / proses / tabel…  (Enter = pilih)"
+                aria-label="Cari modul"
+            />
+        </header>
+
+        <main>
+            <section class="canvas-wrap" id="canvas-wrap">
+                <svg id="diagram" aria-label="Diagram arsitektur interaktif"></svg>
+                <div class="zoomctl">
+                    <button id="zoom-in" type="button" title="Perbesar">＋</button>
+                    <button id="zoom-out" type="button" title="Perkecil">－</button>
+                    <button id="zoom-reset" type="button" title="Atur ulang tampilan">⟲</button>
+                </div>
+                <p class="hint">Seret = geser · roda mouse = zoom · klik kotak = detail</p>
+            </section>
+
+            <aside class="panel">
+                <div class="tabs">
+                    <button id="tab-detail" class="tab active" type="button">Detail</button>
+                    <button id="tab-mermaid" class="tab" type="button">Mermaid</button>
+                </div>
+                <div id="panel-detail" class="tabpage"></div>
+                <div id="panel-mermaid" class="tabpage hidden">
+                    <p class="muted">
+                        Sumber Mermaid diagram ini — salin ke GitHub README, mermaid.live, atau Obsidian.
+                    </p>
+                    <div class="row">
+                        <button id="copy-mermaid" type="button">Salin</button>
+                        <button id="dl-mermaid" type="button">Unduh .mmd</button>
+                    </div>
+                    <pre id="mermaid-src"></pre>
+                </div>
+            </aside>
+        </main>
+
+        <footer>
+            Data digenerate dari <code>../src/modul.rs</code> via <code>node build-data.mjs</code> · aturan dependensi
+            dijaga <code>cargo test --test batas_modul</code> · status proses di <code>../TUGAS.md</code>
+        </footer>
+        <script src="data.js"></script>
+        <script src="app.js"></script>
+    </body>
+</html>

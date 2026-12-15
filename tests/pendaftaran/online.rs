@@ -173,3 +173,33 @@ async fn peringatan_pendaftaran_online_tanpa_peringatan(app: Application) -> lar
     let _ = AntrianPasien::query();
     Ok(())
 }
+
+/// Halaman cetak nomor antrean menampilkan nomornya beserta tanggal Indonesianya.
+#[laravel::test(app = aplikasi_uji)]
+async fn sukses_pendaftaran_online_cetak_antrian(app: Application) -> laravel::Result<()> {
+    let _ = siapkan("online-cetak@example.com").await?;
+
+    app.get("/pendaftaran-online/cetak-antrian?no_rm=000123&nomor_antrian=A-7&tanggal_daftar=2026-12-14&poli=Poli+Umum&dokter=Dr.+Uji")
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("module/pendaftaran-online/cetak")
+        .equals("cetak.nomor_antrian", "A-7")
+        .equals("cetak.no_rm", "000123")
+        .equals("cetak.tanggal_daftar", "14 Desember 2026")
+        .equals("cetak.poli", "Poli Umum");
+
+    Ok(())
+}
+
+/// Parameter wajib cetak antrean yang kurang ditolak 422.
+#[laravel::test(app = aplikasi_uji)]
+async fn gagal_pendaftaran_online_cetak_antrian_kurang(app: Application) -> laravel::Result<()> {
+    let _ = siapkan("online-cetak-kurang@example.com").await?;
+
+    app.get("/pendaftaran-online/cetak-antrian?nomor_antrian=A-7")
+        .await
+        .assert_status(422);
+
+    Ok(())
+}

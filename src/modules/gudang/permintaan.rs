@@ -1,8 +1,8 @@
 //! Aksi permintaan barang lintas klinik (`Permintaan_Barang_Controller`,
 //! `Daftar_Permintaan_Barang_Controller`, dan `Data_Barang_Keluar_Controller`
-//! aplikasi lama). Pemberitahuan realtime (WebSocket) aplikasi lama tidak disalin:
-//! frontend lama tetap memuat ulang daftarnya; integrasi HTTP antar instalasi
-//! digantikan penyimpanan lokal di satu basis data.
+//! aplikasi lama). Pemberitahuan realtime WebSocket lama digantikan SSE
+//! ([`super::realtime`]); integrasi HTTP antar instalasi digantikan penyimpanan
+//! lokal di satu basis data.
 
 use laravel::db::{self, values};
 use laravel::inertia::{self, Page};
@@ -251,6 +251,7 @@ pub async fn buat(pengguna_id: i64, masukan: MasukanPermintaan) -> laravel::Resu
         ));
     }
 
+    let kode_request = masukan.kode_request.clone();
     db::transaction(async move |_| {
         create!(PermintaanBarang {
             user_input: Some(nama_pengguna(pengguna_id).await),
@@ -277,6 +278,8 @@ pub async fn buat(pengguna_id: i64, masukan: MasukanPermintaan) -> laravel::Resu
         Ok(())
     })
     .await?;
+
+    super::realtime::kabarkan(&kode_request, "kirim");
 
     Ok(())
 }
@@ -360,6 +363,38 @@ pub async fn rincian_konfirmasi(kode_request: &str) -> laravel::Result<serde_jso
     )
 }
 
+/// Data cetak faktur pengiriman menurut kode request, seperti `generatePdf` lama:
+/// baris konfirmasi pengiriman beserta header klinik dan pengaturannya.
+/// Kode request tanpa konfirmasi pengiriman menjawab 404.
+pub async fn data_cetak(kode_request: &str) -> laravel::Result<serde_json::Value> {
+    let baris: Vec<PermintaanBarangKonfirmasi> = PermintaanBarangKonfirmasi::query()
+        .filter(PermintaanBarangKonfirmasi::kode_request.eq(kode_request))
+        .order_by(PermintaanBarangKonfirmasi::id)
+        .get()
+        .await?;
+    let pertama = baris.first().ok_or_else(|| laravel::abort(404))?;
+    let pengaturan = super::pengaturan_gudang::pengaturan_web().await?;
+
+    Ok(json!({
+        "kode_request": kode_request,
+        "nama_klinik": pertama.nama_klinik,
+        "tanggal_request": pertama.tanggal_request,
+        "items": baris.iter().map(|d| json!({
+            "kode_obat_alkes": d.kode_obat_alkes,
+            "nama_obat_alkes": d.nama_obat_alkes,
+            "harga_dasar": super::domain::angka_dari(&d.harga_dasar),
+            "qty": d.qty,
+            "expired": d.expired.map(|e| e.to_string()),
+        })).collect::<Vec<_>>(),
+        "total_invoice": baris.len(),
+        "web_setting": {
+            "nama": pengaturan.as_ref().and_then(|p| p.nama.clone()),
+            "alamat": pengaturan.as_ref().and_then(|p| p.alamat.clone()),
+            "no_telp": pengaturan.as_ref().and_then(|p| p.no_telp.clone()),
+        },
+    }))
+}
+
 /// Stok satu barang pada gudang utama (rute lama `/api/daftar-permintaan-barang/get-stok/{kode}`).
 pub async fn stok_barang(kode: &str) -> laravel::Result<serde_json::Value> {
     let Some(stok) = StokBarang::query()
@@ -397,6 +432,8 @@ pub async fn konfirmasi(detail_kode_request: &str, _detail_tanggal: &str) -> lar
         return Ok(json!({ "success": false, "message": "Data tidak valid atau tidak ditemukan!" }));
     };
     permintaan.update_values(values! { status: "1" }).await?;
+
+    super::realtime::kabarkan(detail_kode_request, "konfirmasi");
 
     Ok(json!({
         "success": true,
@@ -464,6 +501,8 @@ pub async fn proses(
     })
     .await?;
 
+    super::realtime::kabarkan(kode_request, "proses");
+
     Ok(
         json!({ "success": true, "message": "Permintaan berhasil diproses dan client telah diberitahu!", "data": kode_request }),
     )
@@ -508,6 +547,8 @@ pub async fn terima_data(
     })
     .await?;
 
+    super::realtime::kabarkan(kode_request, "terima");
+
     Ok(json!({ "success": true, "message": "Data berhasil diterima dan disimpan!" }))
 }
 
@@ -545,6 +586,8 @@ pub async fn terima_item(
         let mut salinan = permintaan.clone();
         salinan.update_values(values! { status: "3" }).await?;
     }
+
+    super::realtime::kabarkan(kode_request, "terima");
 
     Ok(json!({ "success": true, "message": "Item berhasil diterima" }))
 }
@@ -742,6 +785,8 @@ pub async fn tolak_data(
         }
         ubah_status(&kode, "4").await?;
     }
+
+    super::realtime::kabarkan(&kode, "tolak");
 
     Ok(json!({
         "success": true,

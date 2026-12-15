@@ -74,9 +74,18 @@ function BarisInfo({ ikon, teks }: { ikon: ReactNode; teks: string }) {
 
 function IkonKecil({ children }: { children: ReactNode }) {
     return (
-        <span className="inline-flex size-4 shrink-0 items-center justify-center text-base" aria-hidden="true">
+        <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth={2}
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="inline-flex size-4 shrink-0 items-center justify-center text-base"
+            aria-hidden="true"
+        >
             {children}
-        </span>
+        </svg>
     );
 }
 

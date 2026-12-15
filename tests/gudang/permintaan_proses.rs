@@ -235,3 +235,48 @@ async fn peringatan_gudang_permintaan_proses_tanpa_peringatan(app: Application) 
 
     Ok(())
 }
+
+/// Halaman cetak faktur pengiriman menampilkan baris konfirmasi pengirimannya.
+#[laravel::test(app = aplikasi_uji)]
+async fn sukses_gudang_permintaan_proses_cetak_faktur(app: Application) -> laravel::Result<()> {
+    let pengguna = dukungan::pengguna_gudang("gudang-proses-cetak@example.com").await?;
+
+    laravel::model::create!(app::modules::gudang::PermintaanBarangKonfirmasi {
+        kode_request: "KKA-20261210-00001".to_owned(),
+        nama_klinik: "Klinik Uji".to_owned(),
+        tanggal_request: "2026-12-10".to_owned(),
+        kode_obat_alkes: "OBT-0001".to_owned(),
+        nama_obat_alkes: "Paracetamol".to_owned(),
+        harga_dasar: "1000".to_owned(),
+        qty: 4,
+        jenis_barang: Some("obat".to_owned()),
+        tanggal_terima_obat: "2026-12-10".to_owned(),
+    })
+    .await?;
+
+    app.get("/gudang/permintaan-barang/KKA-20261210-00001/cetak")
+        .acting_as(&pengguna)
+        .await
+        .assert_ok()
+        .assert_inertia()
+        .component("module/gudang/permintaan-barang/cetak")
+        .equals("cetak.kode_request", "KKA-20261210-00001")
+        .equals("cetak.nama_klinik", "Klinik Uji")
+        .equals("cetak.total_invoice", 1)
+        .equals("cetak.items.0.nama_obat_alkes", "Paracetamol");
+
+    Ok(())
+}
+
+/// Kode request tanpa konfirmasi pengiriman menjawab 404 pada cetakan.
+#[laravel::test(app = aplikasi_uji)]
+async fn gagal_gudang_permintaan_proses_cetak_tak_ada(app: Application) -> laravel::Result<()> {
+    let pengguna = dukungan::pengguna_gudang("gudang-proses-cetak-salah@example.com").await?;
+
+    app.get("/gudang/permintaan-barang/KKA-TAK-ADA/cetak")
+        .acting_as(&pengguna)
+        .await
+        .assert_status(404);
+
+    Ok(())
+}

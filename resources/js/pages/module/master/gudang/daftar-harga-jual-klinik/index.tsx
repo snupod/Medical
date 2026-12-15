@@ -4,10 +4,10 @@ import MasterCrud, { type BarisMaster } from '../../../../../components/MasterCr
 import type { SharedProps } from '../../../../../types';
 
 interface Props {
-    daftarHargaJualsKliniks: BarisMaster[];
+    daftarHargaJualKliniks: BarisMaster[];
 }
 
-export default function DaftarHargaJualKlinik({ daftarHargaJualsKliniks }: Props) {
+export default function DaftarHargaJualKlinik({ daftarHargaJualKliniks }: Props) {
     const bahasa = usePage<SharedProps>().props.tampilan.bahasa;
     return (
         <MasterCrud
@@ -16,7 +16,7 @@ export default function DaftarHargaJualKlinik({ daftarHargaJualsKliniks }: Props
             judulEn="Clinic Selling Price List"
             endpoint="/datamaster/gudang/daftar-harga-jual-klinik"
             mode="daftar"
-            baris={daftarHargaJualsKliniks}
+            baris={daftarHargaJualKliniks}
             kolom={[
                 { key: 'kode_obat_alkes', label: 'Kode Obat/Alkes', labelEn: 'Medicine/Device Code', wajib: false },
                 { key: 'nama_obat_alkes', label: 'Nama Obat/Alkes', labelEn: 'Medicine/Device Name' },

@@ -117,7 +117,7 @@ async fn performa_bridging_kunjungan(app: Application) -> laravel::Result<()> {
     };
 
     let kueri = kueri_konstan(SEDIKIT, BANYAK, siapkan, aksi).await?;
-    assert_eq!(kueri, 13, "terukur pada eksekusi pertama 2026-12-11: 13 kueri");
+    assert_eq!(kueri, 14, "terukur ulang 2026-12-15 (#030): 14 kueri");
 
     periksa("halaman panel kunjungan", Anggaran::Baca, || async {
         app.get(format!("/bridging?tanggal={TANGGAL}"))

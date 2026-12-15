@@ -94,6 +94,13 @@ pub async fn pembayaran(Params(kode_faktur): Params<String>) -> laravel::Result<
     Ok(inertia::render("module/kasir/pembayaran/index", props))
 }
 
+/// Halaman cetak bill satu faktur terbayar; peramban mencetaknya sendiri.
+pub async fn cetak_bill(Params(kode_faktur): Params<String>) -> laravel::Result<Page> {
+    let cetak = bayar::data_cetak(&kode_faktur).await?;
+
+    Ok(inertia::render("module/kasir/cetak", json!({ "cetak": cetak })))
+}
+
 /// Catat pembayaran faktur kasir; balasan JSON seperti aplikasi lama.
 pub async fn simpan_bayar(Valid(input): Valid<bayar::MasukanBayar>) -> laravel::Result<Json<Value>> {
     let kasir = bayar::bayar(input).await?;
@@ -679,6 +686,7 @@ fn routes_kasir(route: &mut Router) {
         .group(|route| {
             route.get("/", halaman);
             route.get("/pembayaran/{kode_faktur}", pembayaran);
+            route.get("/{kode_faktur}/cetak", cetak_bill);
         });
 
     route

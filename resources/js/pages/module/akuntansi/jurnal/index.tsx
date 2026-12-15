@@ -1,4 +1,4 @@
-import { useForm, usePage } from '@inertiajs/react';
+import { router, useForm, usePage } from '@inertiajs/react';
 import { Fragment, useState } from 'react';
 
 import { kamus } from '../../../../bahasa';

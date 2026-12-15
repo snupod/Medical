@@ -2,6 +2,7 @@
 //! `sirs.susun`, `sirs.kirim`), di belakang middleware modul aktif `modul:sirs`.
 
 use laravel::auth::Authenticate;
+use laravel::http::Download;
 use laravel::inertia::{self, Page, Props, props};
 use laravel::prelude::*;
 use laravel::routing::{Params, Router};
@@ -90,6 +91,13 @@ pub async fn kirim(pengguna: Authenticated<User>, Params(laporan_id): Params<i64
     Ok(Redirect::back().with("success", format!("Laporan berstatus {}.", hasil.status)))
 }
 
+/// Unduh satu laporan SIRS sebagai berkas CSV.
+pub async fn ekspor(_pengguna: Authenticated<User>, Params(laporan_id): Params<i64>) -> laravel::Result<Download> {
+    let (nama, isi) = actions::ekspor(laporan_id).await.map_err(kirim_galat)?;
+
+    Ok(Download::new(nama, isi))
+}
+
 /// Galat inti menjadi galat flash.
 fn kirim_galat(galat: Galat) -> laravel::Error {
     ke_galat_framework(galat)
@@ -108,7 +116,7 @@ pub async fn halaman_laporan(_pengguna: Authenticated<User>, Query(saring): Quer
     let bentuk = saring
         .form
         .as_deref()
-        .filter(|f| domain::JENIS_SIRS.contains(&f))
+        .filter(|f| domain::JENIS_SIRS.contains(f))
         .unwrap_or("RL1")
         .to_owned();
     let katalog = actions::katalog(&bentuk).await?;
@@ -141,6 +149,7 @@ pub fn routes(route: &mut Router) {
         .middleware(can("sirs.view".to_owned()))
         .group(|route| {
             route.get("/", halaman);
+            route.get("/{laporan}/ekspor", ekspor);
         });
 
     route

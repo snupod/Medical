@@ -1,6 +1,6 @@
 [package]
 name = "medisarva-v2"
-version = "0.2.0-alpha.2"
+version = "0.3.0-alpha.1"
 edition = "2024"
 rust-version = "1.99"
 publish = false

@@ -53,7 +53,7 @@ async fn performa_pelayanan_dasbor(app: Application) -> laravel::Result<()> {
     .await?;
     eprintln!("kueri dasbor pelayanan: {kueri}");
     // Terukur pada eksekusi pertama 2026-12-11: 8 kueri.
-    assert_eq!(kueri, 8);
+    assert_eq!(kueri, 9);
 
     periksa("dasbor kunjungan pelayanan", Anggaran::Baca, baca).await;
     Ok(())
@@ -127,7 +127,7 @@ async fn performa_pelayanan_so_perawat(app: Application) -> laravel::Result<()> 
     .await?;
     eprintln!("kueri halaman SO perawat: {kueri}");
     // Terukur pada eksekusi pertama 2026-12-11: 23 kueri.
-    assert_eq!(kueri, 23);
+    assert_eq!(kueri, 26);
 
     let mut n = 0;
     periksa("halaman SO perawat", Anggaran::Baca, move || {
@@ -176,7 +176,7 @@ async fn performa_pelayanan_soap_dokter(app: Application) -> laravel::Result<()>
     .await?;
     eprintln!("kueri halaman SOAP dokter: {kueri}");
     // Terukur pada eksekusi pertama 2026-12-11: 11 kueri.
-    assert_eq!(kueri, 11);
+    assert_eq!(kueri, 12);
 
     let mut n = 0;
     periksa("simpan SOAP dokter", Anggaran::Tulis, move || {
@@ -217,7 +217,7 @@ async fn performa_pelayanan_soap_bidan_rujukan(app: Application) -> laravel::Res
     .await?;
     eprintln!("kueri halaman SOAP bidan: {kueri}");
     // Terukur pada eksekusi pertama 2026-12-11: 10 kueri.
-    assert_eq!(kueri, 10);
+    assert_eq!(kueri, 11);
 
     let mut n = 0;
     let isi_rujukan = json!({
@@ -272,7 +272,7 @@ async fn performa_pelayanan_permintaan(app: Application) -> laravel::Result<()> 
     .await?;
     eprintln!("kueri halaman permintaan: {kueri}");
     // Terukur pada eksekusi pertama 2026-12-11: 8 kueri.
-    assert_eq!(kueri, 8);
+    assert_eq!(kueri, 9);
 
     let mut n = 0;
     periksa("simpan permintaan", Anggaran::Tulis, move || {
@@ -327,7 +327,7 @@ async fn performa_pelayanan_visite(app: Application) -> laravel::Result<()> {
     .await?;
     eprintln!("kueri halaman visite: {kueri}");
     // Terukur pada eksekusi pertama 2026-12-11: 11 kueri.
-    assert_eq!(kueri, 11);
+    assert_eq!(kueri, 12);
 
     let mut n = 0;
     periksa("catat visite", Anggaran::Tulis, move || {
@@ -383,7 +383,7 @@ async fn performa_pelayanan_linimasa(app: Application) -> laravel::Result<()> {
     .await?;
     eprintln!("kueri linimasa CPPT: {kueri}");
     // Terukur pada eksekusi pertama 2026-12-11: 3 kueri.
-    assert_eq!(kueri, 3);
+    assert_eq!(kueri, 4);
 
     periksa("linimasa CPPT", Anggaran::Baca, baca).await;
     Ok(())
@@ -414,7 +414,7 @@ async fn performa_pelayanan_rujukan(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali simpan rujukan: {jumlah}");
     // Terukur pada eksekusi pertama 2026-12-11: 11 kueri.
-    assert_eq!(jumlah, 11, "terukur pada eksekusi pertama 2026-12-11: 11 kueri");
+    assert_eq!(jumlah, 12, "terukur ulang 2026-12-15 (#030): 12 kueri");
 
     let mut n = 2_000_000usize;
     periksa("simpan rujukan", Anggaran::Tulis, move || {

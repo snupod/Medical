@@ -19,7 +19,7 @@ use crate::modules::sdm_payroll::Dokter;
 
 use super::domain::{self, CaraKeluar};
 use super::kontrak::{ObatRekonsiliasi, PerekamRekonsiliasi};
-use super::models::{Admisi, Kamar, MutasiRuang, PermintaanTempatTidur, Ruangan, TarifKamar, TempatTidur};
+use super::models::{Admisi, Kamar, MutasiRuang, PermintaanTempatTidur, Rencana, Ruangan, TarifKamar, TempatTidur};
 
 // ---- Admisi dan pemulangan ----
 
@@ -167,26 +167,7 @@ pub async fn halaman_admisi() -> laravel::Result<Value> {
 
     // Kunjungan yang belum punya admisi berstatus dirawat, terbaru dahulu.
     let yang_dirawat: Vec<i64> = dirawat.iter().map(|a| a.pendaftaran_id).collect();
-    let kunjungans: Vec<Value> = Pendaftaran::query()
-        .with(Pendaftaran::pasien)
-        .order_by(Pendaftaran::id.desc())
-        .limit(50)
-        .get()
-        .await?
-        .iter()
-        .filter(|p| !yang_dirawat.contains(&p.id))
-        .map(|p| {
-            json!({
-                "id": p.id,
-                "nomor_register": p.nomor_register,
-                "pasien_id": p.pasien_id,
-                "tanggal_kujungan": p.tanggal_kujungan,
-                "pasien": (*p.pasien).as_ref().map(|pasien| json!({
-                    "id": pasien.id, "nama": pasien.nama, "no_rm": pasien.no_rm,
-                })),
-            })
-        })
-        .collect();
+    let kunjungans = kunjungan_belum_dirawat(&yang_dirawat).await?;
 
     let kosong = daftar_kosong().await?;
 
@@ -207,6 +188,30 @@ pub async fn halaman_admisi() -> laravel::Result<Value> {
         "dokters": daftar_dokter,
         "caraKeluar": domain::CaraKeluar::daftar(),
     }))
+}
+
+/// Kunjungan terbaru yang pendaftaran_id-nya belum ada pada admisi berjalan.
+async fn kunjungan_belum_dirawat(yang_dirawat: &[i64]) -> laravel::Result<Vec<Value>> {
+    Ok(Pendaftaran::query()
+        .with(Pendaftaran::pasien)
+        .order_by(Pendaftaran::id.desc())
+        .limit(50)
+        .get()
+        .await?
+        .iter()
+        .filter(|p| !yang_dirawat.contains(&p.id))
+        .map(|p| {
+            json!({
+                "id": p.id,
+                "nomor_register": p.nomor_register,
+                "pasien_id": p.pasien_id,
+                "tanggal_kujungan": p.tanggal_kujungan,
+                "pasien": (*p.pasien).as_ref().map(|pasien| json!({
+                    "id": pasien.id, "nama": pasien.nama, "no_rm": pasien.no_rm,
+                })),
+            })
+        })
+        .collect())
 }
 
 fn seri_admisi(a: &Admisi) -> Value {
@@ -415,6 +420,48 @@ pub async fn lepas(permintaan_id: i64, alasan: &str) -> laravel::Result<()> {
     .await?;
 
     Ok(())
+}
+
+// ---- Rencana klinis ----
+
+/// Isi form rencana klinis rawat inap.
+#[derive(Clone, Debug)]
+pub struct IsiRencana {
+    pub pendaftaran_id: i64,
+    pub pasien_id: Option<i64>,
+    pub dokter_id: Option<i64>,
+    pub jenis_ruang: Option<String>,
+    pub tanggal: Date,
+    pub indikasi: String,
+}
+
+/// Simpan rencana klinis dokter atas satu pendaftaran; status awal selalu `proses`. Pasien
+/// diturunkan dari pendaftaran bila tidak dikirim; pasien kiriman yang berbeda ditolak.
+pub async fn simpan_rencana(data: IsiRencana, oleh: i64) -> laravel::Result<Rencana> {
+    let indikasi = data.indikasi.trim().to_owned();
+    if indikasi.is_empty() {
+        return Err(galat_bisnis(domain::RENCANA_INDIKASI_KOSONG));
+    }
+
+    let pendaftaran = Pendaftaran::find_or_fail(data.pendaftaran_id).await?;
+    let pasien_id = match (pendaftaran.pasien_id, data.pasien_id) {
+        (Some(tercatat), Some(diminta)) if tercatat != diminta => {
+            return Err(galat_bisnis(domain::RENCANA_PASIEN_TIDAK_COCOK));
+        }
+        (tercatat, diminta) => tercatat.or(diminta),
+    };
+
+    create!(Rencana {
+        pendaftaran_id: data.pendaftaran_id,
+        pasien_id,
+        dokter_id: data.dokter_id,
+        jenis_ruang: data.jenis_ruang,
+        tanggal: data.tanggal,
+        indikasi,
+        status: "proses".to_owned(),
+        dibuat_oleh: Some(oleh),
+    })
+    .await
 }
 
 // ---- Mutasi ruang ----
@@ -746,23 +793,17 @@ fn galat_bisnis(pesan: &str) -> laravel::Error {
 pub async fn halaman_ruangan() -> laravel::Result<Value> {
     let kamars = Kamar::query().get().await?;
     let tidurs = TempatTidur::query().get().await?;
-    let kamar_per_ruangan: BTreeMap<i64, i64> = kamars
-        .iter()
-        .fold(BTreeMap::new(), |mut acc, k| {
-            *acc.entry(k.rawat_inap_ruangan_id).or_insert(0) += 1;
-            acc
-        });
-    let ruangan_of_kamar: BTreeMap<i64, i64> = kamars
-        .iter()
-        .map(|k| (k.id, k.rawat_inap_ruangan_id))
-        .collect();
-    let kasur_per_ruangan: BTreeMap<i64, i64> =
-        tidurs.iter().fold(BTreeMap::new(), |mut acc, t| {
-            if let Some(ruangan) = ruangan_of_kamar.get(&t.rawat_inap_kamar_id) {
-                *acc.entry(*ruangan).or_insert(0) += 1;
-            }
-            acc
-        });
+    let kamar_per_ruangan: BTreeMap<i64, i64> = kamars.iter().fold(BTreeMap::new(), |mut acc, k| {
+        *acc.entry(k.rawat_inap_ruangan_id).or_insert(0) += 1;
+        acc
+    });
+    let ruangan_of_kamar: BTreeMap<i64, i64> = kamars.iter().map(|k| (k.id, k.rawat_inap_ruangan_id)).collect();
+    let kasur_per_ruangan: BTreeMap<i64, i64> = tidurs.iter().fold(BTreeMap::new(), |mut acc, t| {
+        if let Some(ruangan) = ruangan_of_kamar.get(&t.rawat_inap_kamar_id) {
+            *acc.entry(*ruangan).or_insert(0) += 1;
+        }
+        acc
+    });
 
     let ruangans = Ruangan::query()
         .order_by(Ruangan::nama)
@@ -964,7 +1005,9 @@ pub async fn hapus_kamar(id: i64) -> laravel::Result<()> {
         .exists()
         .await?
     {
-        return Err(galat_bisnis("Kamar masih memiliki tempat tidur dan tidak dapat dihapus."));
+        return Err(galat_bisnis(
+            "Kamar masih memiliki tempat tidur dan tidak dapat dihapus.",
+        ));
     }
 
     Kamar::find_or_fail(id).await?.delete().await?;

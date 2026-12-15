@@ -594,6 +594,7 @@ const id = {
     sirs: 'Laporan SIRS',
     indikatorHunian: 'Indikator Hunian',
     susunLaporanSirs: 'Susun Laporan',
+    unduh: 'Unduh',
     berakhir: 'Berakhir',
     berlaku: 'Berlaku',
     keluhan: 'Keluhan',
@@ -1178,6 +1179,11 @@ const id = {
     nominal: 'Nominal',
     saldo: 'Saldo',
     pembulatan: 'Pembulatan',
+    coa: 'Akun COA',
+    seimbang: 'Seimbang',
+    belumSeimbang: 'Belum seimbang',
+    diposting: 'Diposting',
+    draf: 'Draf',
 } as const;
 
 export type Kunci = keyof typeof id;
@@ -1759,6 +1765,7 @@ const en: Record<Kunci, string> = {
     sirs: 'SIRS Reports',
     indikatorHunian: 'Occupancy Indicators',
     susunLaporanSirs: 'Compose Report',
+    unduh: 'Download',
     berakhir: 'Expires',
     berlaku: 'Applicable',
     keluhan: 'Complaint',
@@ -2340,6 +2347,11 @@ const en: Record<Kunci, string> = {
     nominal: 'Amount',
     saldo: 'Balance',
     pembulatan: 'Rounding',
+    coa: 'COA Account',
+    seimbang: 'Balanced',
+    belumSeimbang: 'Not balanced yet',
+    diposting: 'Posted',
+    draf: 'Draft',
 };
 
 /** Kamus untuk bahasa terpilih; halaman membaca `const s = kamus[bahasa]`. */

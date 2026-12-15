@@ -32,6 +32,10 @@ export interface Flash {
     success: string | null;
     error: string | null;
     nomor_antrian: string | null;
+    no_rm: string | null;
+    tanggal_daftar: string | null;
+    poli_nama: string | null;
+    dokter_nama: string | null;
 }
 
 /** Preferensi tampilan permanen dari cookie (panel Sesuaikan), dibaca server. */

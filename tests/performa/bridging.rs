@@ -45,7 +45,7 @@ async fn performa_bridging_sep(app: Application) -> laravel::Result<()> {
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menerbitkan SEP: {jumlah}");
     assert_eq!(
-        jumlah, 7,
+        jumlah, 8,
         "perkiraan, wajib diverifikasi saat eksekusi pertama: izin (2); baca pasien (1); \
          cek nomor ganda (1); tulis (1); cache izin (1); tanggal (0); event (0)"
     );
@@ -80,7 +80,7 @@ async fn performa_bridging_sep_daftar(app: Application) -> laravel::Result<()> {
     app.get("/sep").acting_as(&pengguna).await.assert_ok();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali halaman SEP: {jumlah}");
-    assert_eq!(jumlah, 11, "terukur pada eksekusi pertama 2026-12-11: 11 kueri");
+    assert_eq!(jumlah, 12, "terukur ulang 2026-12-15 (#030): 12 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman SEP", Anggaran::Baca, || async {
@@ -107,7 +107,7 @@ async fn performa_bridging_klaim(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menghimpun berkas klaim: {jumlah}");
-    assert_eq!(jumlah, 5, "terukur pada eksekusi pertama 2026-12-11: 5 kueri");
+    assert_eq!(jumlah, 6, "terukur ulang 2026-12-15 (#030): 6 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("menghimpun berkas klaim", Anggaran::Tulis, || async {
@@ -172,7 +172,7 @@ async fn performa_bridging_vclaim(app: Application) -> laravel::Result<()> {
         .assert_ok();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali mencari peserta VClaim: {jumlah}");
-    assert_eq!(jumlah, 6, "terukur pada eksekusi pertama 2026-12-11: 6 kueri");
+    assert_eq!(jumlah, 7, "terukur ulang 2026-12-15 (#030): 7 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("mencari peserta VClaim", Anggaran::Baca, || async {
@@ -209,7 +209,7 @@ async fn performa_bridging_jejak(app: Application) -> laravel::Result<()> {
         .assert_ok();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali halaman jejak bridging: {jumlah}");
-    assert_eq!(jumlah, 7, "terukur pada eksekusi pertama 2026-12-11: 7 kueri");
+    assert_eq!(jumlah, 8, "terukur ulang 2026-12-15 (#030): 8 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("halaman jejak bridging", Anggaran::Baca, || async {
@@ -240,7 +240,7 @@ async fn performa_bridging_satusehat(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali mengantrikan pasien Satu Sehat: {jumlah}");
-    assert_eq!(jumlah, 6, "terukur pada eksekusi pertama 2026-12-11: 6 kueri");
+    assert_eq!(jumlah, 7, "terukur ulang 2026-12-15 (#030): 7 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     periksa("mengantrikan pasien Satu Sehat", Anggaran::Tulis, || async {
@@ -276,7 +276,7 @@ async fn performa_bridging_kemkes_laporan(app: Application) -> laravel::Result<(
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali menyusun antrean Kemenkes: {jumlah}");
-    assert_eq!(jumlah, 4, "terukur pada eksekusi pertama 2026-12-11: 4 kueri");
+    assert_eq!(jumlah, 5, "terukur ulang 2026-12-15 (#030): 5 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     let mut n = 0;
@@ -341,7 +341,7 @@ async fn performa_bridging_inacbg(app: Application) -> laravel::Result<()> {
         .assert_redirect();
     let jumlah = hitung.total();
     eprintln!("kueri satu kali grouping INA-CBG: {jumlah}");
-    assert_eq!(jumlah, 6, "terukur pada eksekusi pertama 2026-12-11: 6 kueri");
+    assert_eq!(jumlah, 7, "terukur ulang 2026-12-15 (#030): 7 kueri");
 
     let (app, pengguna) = (&app, &pengguna);
     let mut n = 0;

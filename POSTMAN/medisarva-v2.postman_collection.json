@@ -1234,6 +1234,29 @@
                                 "url": "{{base_url}}/gudang/daftar-permintaan-barang/konfirmasi",
                                 "description": "Konfirmasi daftar permintaan."
                             }
+                        },
+                        {
+                            "name": "GET /gudang/permintaan-barang/{kode}/cetak",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "X-Inertia",
+                                        "value": "true"
+                                    }
+                                ],
+                                "url": "{{base_url}}/gudang/permintaan-barang/{kode}/cetak",
+                                "description": "Halaman cetak faktur pengiriman A4 landscape (window.print; #030)."
+                            }
+                        },
+                        {
+                            "name": "GET /api/gudang/aliran",
+                            "request": {
+                                "method": "GET",
+                                "header": [],
+                                "url": "{{base_url}}/api/gudang/aliran",
+                                "description": "Aliran SSE notifikasi permintaan barang gudang (stream abadi; #030)."
+                            }
                         }
                     ]
                 },
@@ -1343,6 +1366,20 @@
                                 "header": [],
                                 "url": "{{base_url}}/pembelian/add",
                                 "description": "Simpan pembelian beserta stok dan harga jual hasilnya."
+                            }
+                        },
+                        {
+                            "name": "GET /pembelian/{nomor_faktur}/cetak",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "X-Inertia",
+                                        "value": "true"
+                                    }
+                                ],
+                                "url": "{{base_url}}/pembelian/{nomor_faktur}/cetak",
+                                "description": "Halaman cetak faktur pembelian A4 portrait (window.print; #030)."
                             }
                         }
                     ]
@@ -2443,7 +2480,7 @@
                                 "method": "POST",
                                 "header": [],
                                 "url": "{{base_url}}/pendaftaran-online/ambil-antrian",
-                                "description": "Ambil nomor antrean. Cetak antrian PDF belum diporting (menunggu keputusan PDF)."
+                                "description": "Ambil nomor antrean. Cetak nomor antrean kini via halaman cetak (#030)."
                             }
                         },
                         {
@@ -2453,6 +2490,20 @@
                                 "header": [],
                                 "url": "{{base_url}}/pendaftaran-online/add",
                                 "description": "Daftarkan pasien baru dari online."
+                            }
+                        },
+                        {
+                            "name": "GET /pendaftaran-online/cetak-antrian?nomor_antrian={nomor}&poli_nama={poli}&tanggal={tanggal}",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "X-Inertia",
+                                        "value": "true"
+                                    }
+                                ],
+                                "url": "{{base_url}}/pendaftaran-online/cetak-antrian?nomor_antrian={nomor}&poli_nama={poli}&tanggal={tanggal}",
+                                "description": "Halaman cetak nomor antrean 80x100mm (publik; parameter seperti lama; #030)."
                             }
                         }
                     ]
@@ -2602,6 +2653,21 @@
                                 "header": [],
                                 "url": "{{base_url}}/rawat-inap/mutasi",
                                 "description": "Catat mutasi kamar (izin rawat_inap.mutasi)."
+                            }
+                        }
+                    ]
+                },
+                {
+                    "name": "Rencana klinis",
+                    "description": "Pembuatan rencana klinis oleh dokter (izin rawat_inap.planning; #030).",
+                    "item": [
+                        {
+                            "name": "POST /rawat-inap/rencana",
+                            "request": {
+                                "method": "POST",
+                                "header": [],
+                                "url": "{{base_url}}/rawat-inap/rencana",
+                                "description": "Simpan rencana klinis: pasien diturunkan dari pendaftaran, status selalu proses."
                             }
                         }
                     ]
@@ -3892,7 +3958,21 @@
                                 "method": "GET",
                                 "header": [],
                                 "url": "{{base_url}}/api/apotek/print-resep",
-                                "description": "Cetak resep — menjawab \"belum tersedia\" sampai penyaji PDF diputuskan."
+                                "description": "Data cetak resep pasien aktif (A5 via halaman cetak; #030)."
+                            }
+                        },
+                        {
+                            "name": "GET /apotek/resep/{id}/cetak",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "X-Inertia",
+                                        "value": "true"
+                                    }
+                                ],
+                                "url": "{{base_url}}/apotek/resep/{id}/cetak",
+                                "description": "Halaman cetak copy resep A5 portrait (window.print; #030)."
                             }
                         }
                     ]
@@ -4745,6 +4825,20 @@
                             }
                         },
                         {
+                            "name": "GET /kasir/{kode_faktur}/cetak",
+                            "request": {
+                                "method": "GET",
+                                "header": [
+                                    {
+                                        "key": "X-Inertia",
+                                        "value": "true"
+                                    }
+                                ],
+                                "url": "{{base_url}}/kasir/{kode_faktur}/cetak",
+                                "description": "Halaman cetak bill kasir A5 landscape (window.print; #030)."
+                            }
+                        },
+                        {
                             "name": "GET /kasir/tutup",
                             "request": {
                                 "method": "GET",
@@ -5231,7 +5325,7 @@
         },
         {
             "name": "17 · Laporan",
-            "description": "Antrean kirim laporan SIRS (RL1–RL5) dan indikator hunian (modul `laporan`). Ekspor Excel tertunda. Status `Uji` di TUGAS.md.",
+            "description": "Antrean kirim laporan SIRS (RL1–RL5) dan indikator hunian (modul `laporan`). Ekspor per laporan sebagai CSV (BOM UTF-8, pemisah titik koma; #030).",
             "item": [
                 {
                     "name": "GET /sirs",
@@ -5272,6 +5366,20 @@
                         "header": [],
                         "url": "{{base_url}}/sirs/{laporan}/kirim",
                         "description": "Antrekan kirim laporan (izin sirs.kirim)."
+                    }
+                },
+                {
+                    "name": "GET /sirs/{laporan}/ekspor",
+                    "request": {
+                        "method": "GET",
+                        "header": [
+                            {
+                                "key": "X-Inertia",
+                                "value": "true"
+                            }
+                        ],
+                        "url": "{{base_url}}/sirs/{laporan}/ekspor",
+                        "description": "Unduh CSV satu laporan SIRS (izin sirs.view; #030)."
                     }
                 }
             ]

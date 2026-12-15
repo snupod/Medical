@@ -66,6 +66,34 @@ export function aliranPapan(
     return () => sumber.close();
 }
 
+/** Satu pengumuman perubahan pada aliran permintaan gudang (`GET /api/gudang/aliran`). */
+export interface PerubahanPermintaan {
+    jenis: string;
+    kode_request?: string;
+}
+
+/**
+ * Langganan aliran perubahan permintaan barang lewat server-sent events.
+ * Kembalikan pemanggil tutup untuk menutup koneksi.
+ */
+export function aliranPermintaan(
+    onPesan: (perubahan: PerubahanPermintaan) => void,
+    onStatus?: (hidup: boolean) => void,
+): () => void {
+    const sumber = new EventSource('/api/gudang/aliran', { withCredentials: true });
+    sumber.onopen = () => onStatus?.(true);
+    sumber.onerror = () => onStatus?.(false);
+    sumber.addEventListener('permintaan', (event) => {
+        try {
+            onPesan(JSON.parse((event as MessageEvent<string>).data) as PerubahanPermintaan);
+        } catch {
+            // Pengumuman tak terbaca diabaikan; halaman tetap segar dari pengumuman berikutnya.
+        }
+    });
+
+    return () => sumber.close();
+}
+
 /** Kirim JSON POST; status bukan 2xx atau `success: false` menjadi `GalatApi`. */
 export async function kirimJson<T>(url: string, badan: unknown): Promise<T> {
     return kirimJsonMetode<T>('POST', url, badan);

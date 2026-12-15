@@ -82,6 +82,46 @@ pub struct HasilAntrian {
     pub penjamin: String,
 }
 
+/// Data cetak nomor antrean dari parameter halaman online, seperti `cetakAntrian` lama:
+/// nomor antrean, nomor rekam medis, dan tanggal daftar wajib; poli dan dokter opsional.
+pub async fn data_cetak_antrian(
+    no_rm: Option<String>,
+    nomor_antrian: Option<String>,
+    tanggal_daftar: Option<String>,
+    poli: Option<String>,
+    dokter: Option<String>,
+) -> laravel::Result<Value> {
+    let wajib = |nilai: &Option<String>, nama: &str| -> laravel::Result<String> {
+        nilai
+            .as_deref()
+            .map(str::trim)
+            .filter(|teks| !teks.is_empty())
+            .map(str::to_owned)
+            .ok_or_else(|| laravel::abort_with(422, format!("{nama} wajib diisi untuk mencetak nomor antrean.")))
+    };
+    let no_rm = wajib(&no_rm, "no_rm")?;
+    let nomor_antrian = wajib(&nomor_antrian, "nomor_antrian")?;
+    let tanggal_daftar = wajib(&tanggal_daftar, "tanggal_daftar")?;
+    let tanggal_daftar = tanggal_daftar
+        .parse::<Date>()
+        .map(tanggal_indonesia)
+        .unwrap_or(tanggal_daftar);
+    let nama_klinik = crate::modules::pengaturan::WebSetting::query()
+        .order_by(crate::modules::pengaturan::WebSetting::id)
+        .first()
+        .await?
+        .and_then(|p| p.nama);
+
+    Ok(json!({
+        "nomor_antrian": nomor_antrian,
+        "no_rm": no_rm,
+        "tanggal_daftar": tanggal_daftar,
+        "poli": poli.filter(|teks| !teks.trim().is_empty()).unwrap_or_else(|| "-".to_owned()),
+        "dokter": dokter.filter(|teks| !teks.trim().is_empty()).unwrap_or_else(|| "-".to_owned()),
+        "nama_klinik": nama_klinik,
+    }))
+}
+
 /// Ambil antrean mandiri: cari pasien menurut nama, NIK, atau nomor BPJS, buat nomor antriannya
 /// dan kunjungan berstatus online bila polinya ditemukan.
 pub async fn ambil_antrian(input: MasukanAntrian) -> laravel::Result<Result<HasilAntrian, Galat>> {

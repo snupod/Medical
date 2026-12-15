@@ -89,6 +89,14 @@ export default function ResepShow(props: Props) {
                 </div>
                 <div className="flex items-center gap-2">
                     <LencanaStatus status={resep.status} />
+                    <a
+                        href={`/apotek/resep/${resep.id}/cetak`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className={btnSecondary}
+                    >
+                        Cetak
+                    </a>
                     <Link href="/apotek/resep" className={btnSecondary}>
                         {s.kembali}
                     </Link>

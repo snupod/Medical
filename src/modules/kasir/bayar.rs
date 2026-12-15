@@ -142,6 +142,43 @@ pub async fn rincian_faktur(kode_faktur: &str) -> laravel::Result<(Option<Kasir>
     Ok((faktur, rincian))
 }
 
+/// Data cetak bill kasir satu faktur terbayar, seperti `generatePdf` lama: header faktur
+/// tersimpan dan rincian lunasnya (nama diskon menjadi nama baris bila obat/tindakan kosong).
+/// Kode faktur tak dikenal menjawab 404.
+pub async fn data_cetak(kode_faktur: &str) -> laravel::Result<Value> {
+    let (faktur, rincian) = rincian_faktur(kode_faktur).await?;
+    let faktur = faktur.ok_or_else(|| laravel::abort(404))?;
+
+    Ok(serde_json::json!({
+        "kasir": {
+            "kode_faktur": faktur.kode_faktur,
+            "no_rawat": faktur.no_rawat,
+            "no_rm": faktur.no_rm,
+            "nama": faktur.nama,
+            "sex": faktur.sex,
+            "usia": faktur.usia,
+            "alamat": faktur.alamat,
+            "poli": faktur.poli,
+            "dokter": faktur.dokter,
+            "penjamin": faktur.penjamin,
+            "jenis_perawatan": faktur.jenis_perawatan,
+            "tanggal": faktur.tanggal.to_string(),
+            "sub_total": faktur.sub_total.to_f64().unwrap_or(0.0),
+            "potongan_harga": faktur.potongan_harga.to_f64().unwrap_or(0.0),
+            "administrasi": faktur.administrasi.to_f64().unwrap_or(0.0),
+            "materai": faktur.materai.to_f64().unwrap_or(0.0),
+            "total": faktur.total.to_f64().unwrap_or(0.0),
+            "kembalian": faktur.kembalian.to_f64().unwrap_or(0.0),
+        },
+        "details": rincian.iter().map(|r| serde_json::json!({
+            "nama_obat_tindakan": r.nama_obat_tindakan.clone().or_else(|| r.nama_diskon.clone()).unwrap_or_else(|| "-".to_owned()),
+            "harga_obat_tindakan": r.harga_obat_tindakan.as_ref().or(r.harga_diskon.as_ref()).and_then(|v| v.to_f64()).unwrap_or(0.0),
+            "qty_pelaksana": r.pelaksana.clone().unwrap_or_else(|| r.qty.to_f64().unwrap_or(0.0).to_string()),
+            "total": r.total.to_f64().unwrap_or(0.0),
+        })).collect::<Vec<_>>(),
+    }))
+}
+
 /// Pratinjau rincian faktur untuk API `previewData`: bentuknya sama dengan balasan lama.
 pub async fn pratinjau(kode_faktur: &str) -> laravel::Result<Vec<Value>> {
     let (_, rincian) = rincian_faktur(kode_faktur).await?;
