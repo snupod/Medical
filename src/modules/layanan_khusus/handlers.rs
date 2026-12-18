@@ -17,7 +17,7 @@ use super::{icu_hd, layanan, radio, transplantasi};
 #[laravel::input]
 #[validate(anyone)]
 pub struct MasukanKeluar {
-    #[validate(required, one_of("diambil", "dimakamkan"))]
+    #[validate(required, one_of(["diambil", "dimakamkan"]))]
     pub status: String,
 }
 
@@ -25,7 +25,7 @@ pub struct MasukanKeluar {
 #[laravel::input]
 #[validate(anyone)]
 pub struct MasukanCocokkan {
-    #[validate(required, one_of("ginjal", "hati", "jantung", "paru"))]
+    #[validate(required, one_of(["ginjal", "hati", "jantung", "paru"]))]
     pub organ: String,
     pub gol_darah: Option<String>,
 }

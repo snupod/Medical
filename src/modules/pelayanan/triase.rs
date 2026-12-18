@@ -36,7 +36,7 @@ pub struct MasukanCatat {
     pub skala_nyeri: Option<i8>,
     #[validate(
         required,
-        one_of("resusitasi", "emergency", "urgent", "less_urgent", "non_urgent", "doa")
+        one_of(["resusitasi", "emergency", "urgent", "less_urgent", "non_urgent", "doa"])
     )]
     pub tingkat: String,
     #[validate(max_length(500))]

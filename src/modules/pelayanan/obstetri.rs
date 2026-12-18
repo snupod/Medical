@@ -42,7 +42,7 @@ pub struct MasukanPersalinan {
     #[validate(required, exists(Pendaftaran::id))]
     pub pendaftaran_id: i64,
     /// Nilai [`domain::CARA_PERSALINAN`].
-    #[validate(required, one_of("spontan", "forseps", "vacuum", "sectio_caesarea"))]
+    #[validate(required, one_of(["spontan", "forseps", "vacuum", "sectio_caesarea"]))]
     pub cara: String,
     #[validate(required)]
     pub tanggal_persalinan: String,
@@ -60,7 +60,7 @@ pub struct MasukanKelahiran {
     pub persalinan_id: i64,
     #[validate(required, max_length(191))]
     pub nama_bayi: String,
-    #[validate(required, one_of("L", "P"))]
+    #[validate(required, one_of(["L", "P"]))]
     pub jenis_kelamin: String,
     pub panjang_cm: Option<i16>,
     pub berat_gram: Option<i32>,

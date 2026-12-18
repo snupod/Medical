@@ -301,7 +301,7 @@ pub async fn simpan_gambar_profil(
         invalid!(profile_image => bahasa.pilih("Tipe berkas tidak dikenal.", "Unrecognized file type."));
     };
 
-    let nama = format!("profil-{}.{ekstensi}", laravel::str::Ulid::new());
+    let nama = format!("profil-{}.{ekstensi}", laravel::str::ulid());
     let disk = storage::disk("setting")?;
     disk.put(&nama, berkas.bytes().await?).await?;
 

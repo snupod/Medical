@@ -237,7 +237,7 @@ pub struct MasukanTimbang {
     pub tanggal: jiff::civil::Date,
     #[validate(required, min_value(0), max_value(60))]
     pub umur_bulan: i32,
-    #[validate(required, one_of("L", "P"))]
+    #[validate(required, one_of(["L", "P"]))]
     pub jk: String,
     #[validate(required)]
     pub bb: f64,

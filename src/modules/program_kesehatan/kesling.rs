@@ -10,13 +10,13 @@ use super::models::KeslingPemeriksaan;
 #[laravel::input]
 #[validate(anyone)]
 pub struct Masukan {
-    #[validate(required, one_of("air", "jamban", "limbah", "vektor"))]
+    #[validate(required, one_of(["air", "jamban", "limbah", "vektor"]))]
     pub jenis: String,
     #[validate(required, max_length(150))]
     pub lokasi: String,
     #[validate(required)]
     pub tanggal: Date,
-    #[validate(required, one_of("baik", "cukup", "kurang"))]
+    #[validate(required, one_of(["baik", "cukup", "kurang"]))]
     pub hasil: String,
     pub tindak_lanjut: Option<String>,
     #[validate(max_length(100))]

@@ -12,7 +12,7 @@ use super::models::AntrianTransplantasi;
 pub struct Masukan {
     #[validate(required)]
     pub pasien_id: i64,
-    #[validate(required, one_of("ginjal", "hati", "jantung", "paru"))]
+    #[validate(required, one_of(["ginjal", "hati", "jantung", "paru"]))]
     pub organ: String,
     #[validate(max_length(5))]
     pub gol_darah: Option<String>,
@@ -25,7 +25,7 @@ pub struct Masukan {
 #[laravel::input]
 #[validate(anyone)]
 pub struct MasukanCocok {
-    #[validate(required, one_of("ginjal", "hati", "jantung", "paru"))]
+    #[validate(required, one_of(["ginjal", "hati", "jantung", "paru"]))]
     pub organ: String,
     #[validate(max_length(5))]
     pub gol_darah: Option<String>,

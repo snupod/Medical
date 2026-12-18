@@ -779,7 +779,7 @@ pub struct MasukanTempatTidur {
     pub rawat_inap_kamar_id: i64,
     #[validate(required, max_length(100))]
     pub nama_tempat_tidur: String,
-    #[validate(required, one_of("kosong", "terisi", "perbaikan"))]
+    #[validate(required, one_of(["kosong", "terisi", "perbaikan"]))]
     pub status: String,
     #[validate(min_value(0))]
     pub tarif_harian: Option<f64>,

@@ -28,7 +28,7 @@ pub struct MasukanIbu {
 pub struct MasukanKunjungan {
     #[validate(required)]
     pub tanggal: Date,
-    #[validate(required, one_of("ANC", "PNC", "bayi", "balita"))]
+    #[validate(required, one_of(["ANC", "PNC", "bayi", "balita"]))]
     pub jenis: String,
     pub bb: Option<f64>,
     pub tb: Option<f64>,
@@ -46,7 +46,7 @@ pub struct MasukanKunjungan {
 pub struct MasukanKb {
     #[validate(required)]
     pub pasien_id: i64,
-    #[validate(required, one_of("IUD", "implant", "suntik", "pil", "kondom", "MOP", "MOW"))]
+    #[validate(required, one_of(["IUD", "implant", "suntik", "pil", "kondom", "MOP", "MOW"]))]
     pub metode: String,
     #[validate(required)]
     pub tanggal_pasang: Date,

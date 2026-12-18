@@ -26,7 +26,7 @@ pub struct MasukanSimpan {
     pub nomor_register: String,
     #[validate(
         required,
-        one_of("radiologi", "laboratorium", "surat_sakit", "surat_sehat", "surat_kematian", "skdp")
+        one_of(["radiologi", "laboratorium", "surat_sakit", "surat_sehat", "surat_kematian", "skdp"])
     )]
     pub jenis_permintaan: String,
     pub detail_permintaan: Option<Value>,
@@ -40,7 +40,7 @@ pub struct MasukanSimpan {
 pub struct MasukanPerbarui {
     #[validate(
         required,
-        one_of("radiologi", "laboratorium", "surat_sakit", "surat_sehat", "surat_kematian", "skdp")
+        one_of(["radiologi", "laboratorium", "surat_sakit", "surat_sehat", "surat_kematian", "skdp"])
     )]
     pub jenis_permintaan: String,
     pub detail_permintaan: Option<Value>,

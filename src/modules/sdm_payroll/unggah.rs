@@ -3,7 +3,6 @@
 //! sehingga disajikan langsung di `/storage/staff/..`, `/storage/dokter/ijazah/..`, dan seterusnya.
 
 use laravel::http::UploadedFile;
-use laravel::str::Ulid;
 
 /// Foto staff dan perawat ke `staff/` atau `perawat/`.
 pub async fn pegawai(subjalur: &str, berkas: &UploadedFile) -> laravel::Result<String> {
@@ -30,7 +29,7 @@ async fn simpan(subjalur: &str, awalan: &str, berkas: &UploadedFile) -> laravel:
     let Some(ekstensi) = berkas.extension() else {
         return Err(laravel::Error::msg("Tipe berkas tidak dikenal."));
     };
-    let nama = format!("{awalan}-{}.{ekstensi}", Ulid::new());
+    let nama = format!("{awalan}-{}.{ekstensi}", laravel::str::ulid());
     storage::disk("public")?
         .put(&format!("{subjalur}/{nama}"), berkas.bytes().await?)
         .await?;

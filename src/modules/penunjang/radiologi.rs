@@ -46,7 +46,7 @@ pub struct MasukanOrder {
     pub dokter_id: Option<i64>,
     #[validate(max_length(20))]
     pub modality: Option<String>,
-    #[validate(required, one_of("rutin", "segera", "darurat"))]
+    #[validate(required, one_of(["rutin", "segera", "darurat"]))]
     pub prioritas: String,
     #[validate(required)]
     pub tanggal: Date,

@@ -20,7 +20,7 @@ pub struct MasukanRadioterapi {
     pub fraksi_ke: i32,
     #[validate(required, min_value(0.0001))]
     pub dosis_gray: f64,
-    #[validate(required, one_of("eksternal", "braki", "nuklir"))]
+    #[validate(required, one_of(["eksternal", "braki", "nuklir"]))]
     pub jenis: String,
     pub catatan: Option<String>,
 }
@@ -35,7 +35,7 @@ pub struct MasukanVisum {
     pub no_identitas: Option<String>,
     #[validate(required)]
     pub tanggal: Date,
-    #[validate(required, one_of("hidup", "mati"))]
+    #[validate(required, one_of(["hidup", "mati"]))]
     pub jenis: String,
     #[validate(max_length(40))]
     pub no_surat: Option<String>,

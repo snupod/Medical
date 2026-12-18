@@ -20,7 +20,7 @@ pub struct Saringan {
 #[laravel::input]
 #[validate(anyone)]
 pub struct MasukanRuang {
-    #[validate(required, one_of("ICU", "HCU", "NICU", "HD"))]
+    #[validate(required, one_of(["ICU", "HCU", "NICU", "HD"]))]
     pub jenis: String,
     pub ruang_id: Option<i64>,
     #[validate(required, max_length(100))]
@@ -117,7 +117,7 @@ pub struct MasukanCssd {
     pub nama_paket: String,
     #[validate(max_length(40))]
     pub jenis: Option<String>,
-    #[validate(one_of("kotor", "cuci", "steril", "distribusi", "rusak"))]
+    #[validate(one_of(["kotor", "cuci", "steril", "distribusi", "rusak"]))]
     pub status: Option<String>,
     pub tanggal_status: Option<Date>,
     pub catatan: Option<String>,
@@ -177,9 +177,9 @@ pub async fn hapus_cssd(id: i64) -> laravel::Result<()> {
 #[laravel::input]
 #[validate(anyone)]
 pub struct MasukanDarah {
-    #[validate(required, one_of("A", "B", "AB", "O"))]
+    #[validate(required, one_of(["A", "B", "AB", "O"]))]
     pub golongan: String,
-    #[validate(required, one_of("+", "-"))]
+    #[validate(required, one_of(["+", "-"]))]
     pub rhesus: String,
     #[validate(required, max_length(40))]
     pub komponen: String,

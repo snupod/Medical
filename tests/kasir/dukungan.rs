@@ -208,7 +208,7 @@ pub async fn kasir_harian(
     nominal: f64,
 ) -> laravel::Result<Kasir> {
     create!(Kasir {
-        kode_faktur: format!("TND-{tanggal}-{}", &laravel::str::Ulid::new().to_string()[..20]),
+        kode_faktur: format!("TND-{tanggal}-{}", &laravel::str::ulid().to_string()[..20]),
         no_rawat: None,
         pasien_id: None,
         no_rm: "RM-TUTUP".to_owned(),

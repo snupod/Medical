@@ -380,7 +380,7 @@ pub(super) async fn simpan_foto(berkas: &UploadedFile) -> laravel::Result<String
     let Some(ekstensi) = berkas.extension() else {
         invalid!(foto => "Tipe berkas tidak dikenal.");
     };
-    let nama = format!("pasien-{}.{ekstensi}", laravel::str::Ulid::new());
+    let nama = format!("pasien-{}.{ekstensi}", laravel::str::ulid());
     storage::disk("pasien")?.put(&nama, berkas.bytes().await?).await?;
 
     Ok(nama)

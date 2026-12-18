@@ -21,7 +21,7 @@ pub struct MasukanSimpan {
     pub no_rawat: String,
     #[validate(required)]
     pub nomor_rm: String,
-    #[validate(required, one_of("BPJS", "JKN", "UMUM"))]
+    #[validate(required, one_of(["BPJS", "JKN", "UMUM"]))]
     pub penjamin: String,
     pub tanggal_rujukan: Option<String>,
     pub tanggal_rujukan_khusus: Option<String>,

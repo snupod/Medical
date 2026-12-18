@@ -462,7 +462,7 @@ pub async fn absensi(
 #[laravel::input]
 #[validate(anyone)]
 pub struct MasukanAbsensi {
-    #[validate(required, one_of("masuk", "keluar"))]
+    #[validate(required, one_of(["masuk", "keluar"]))]
     pub jenis: String,
     pub waktu: Option<String>,
 }
@@ -509,7 +509,7 @@ pub async fn cuti_tambah(input: MasukanCuti) -> laravel::Result<()> {
 #[laravel::input]
 #[validate(anyone)]
 pub struct MasukanVerifikasiCuti {
-    #[validate(required, one_of("disetujui", "ditolak"))]
+    #[validate(required, one_of(["disetujui", "ditolak"]))]
     pub status: String,
 }
 

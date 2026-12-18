@@ -28,7 +28,7 @@ pub struct MasukanJadwal {
     pub operator_anastesi: Option<i64>,
     #[validate(max_length(50))]
     pub jenis_operasi: Option<String>,
-    #[validate(one_of("elective", "emergency", "cito"))]
+    #[validate(one_of(["elective", "emergency", "cito"]))]
     pub golongan_operasi: Option<String>,
     #[validate(required, max_length(200))]
     pub nama_operasi: String,

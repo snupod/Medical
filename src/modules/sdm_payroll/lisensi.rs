@@ -148,7 +148,7 @@ async fn peringatan(hari_ini: Date) -> laravel::Result<Vec<Peringatan>> {
 pub struct Masukan {
     #[validate(required, exists(DokterPemilik::id))]
     pub dokter_id: i64,
-    #[validate(required, one_of("str", "sip", "sp", "sik"))]
+    #[validate(required, one_of(["str", "sip", "sp", "sik"]))]
     pub jenis: String,
     #[validate(required, max_length(100))]
     pub nomor: String,

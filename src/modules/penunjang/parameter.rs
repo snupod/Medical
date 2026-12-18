@@ -292,7 +292,7 @@ pub async fn hapus_parameter(parameter: LabParameter) -> laravel::Result<String>
 pub struct MasukanRentang {
     #[validate(required, exists(LabParameter::id))]
     pub lab_parameter_id: i64,
-    #[validate(one_of("L", "P"))]
+    #[validate(one_of(["L", "P"]))]
     pub jenis_kelamin: Option<String>,
     #[validate(min_value(0), max_value(1440))]
     pub usia_min_bulan: Option<i16>,
