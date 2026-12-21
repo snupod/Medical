@@ -98,7 +98,8 @@ Proyek dipindahkan dari `D:\develop` (komputer lama) ke `C:\Users\dhrig\Document
 |---|---|---|---|---|
 | TD-01 | Mode demo: data dikembalikan ke keadaan awal saat logout | `Selesai` | Baseline `demo_baseline_*`, command `demo:persiapan`/`demo:reset`, middleware logout, guard `DEMO_DATABASE`; fmt/clippy lolos, `cargo test --lib demo` 1 lulus, `cargo test --test demo` **10 lulus / 0 gagal** | #032; data contoh demo menyusul |
 | TD-02 | Ganti nama aplikasi menjadi Medical | `Selesai` | Paket Cargo `medical`, `APP_NAME=Medical`, teks cadangan UI/handler, database CI `medical_test`; riwayat dokumen dan rujukan aplikasi lama tidak diubah; suite penuh **825 lulus / 0 gagal** | #033 |
-| TD-03 | CI/CD build dan deploy demo ke server | `Terblokir` | `.github/workflows/deploy.yml`; server `/opt/medical` dengan nginx, `medical.service`, `medical-queue.service`, `.env`, database `medical_demo`, kunci SSH deploy | #033; menunggu secret `DEPLOY_SSH_KEY` diisi pemilik |
+| TD-03 | CI/CD build dan deploy demo ke server | `Selesai` | Deploy Demo #1 (`35cd158`) sukses: rilis aktif, `medical.service` + `medical-queue.service` aktif, 232 tabel baseline, akun demo ada, halaman internal 200 | #033 |
+| TD-04 | Akses publik demo | `Terblokir` | Demo berjalan di VPS; IP publik dipakai bersama beberapa VPS sehingga port 80 tidak sampai ke VPS ini | #033; menunggu port forwarding atau domain dari panel VPS |
 
 ## Tugas di luar cakupan lokal (belum dikerjakan)
 | ID | Tugas | Status | Keterangan | Catatan |

@@ -2,7 +2,7 @@
 
 - **Dibuka**: 2026-12-21
 - **Ditutup**: 2026-12-21
-- **Status**: `Terblokir` (rename dan CI/CD siap; deploy pertama menunggu secret GitHub)
+- **Status**: `Selesai` untuk rename dan CI/CD; akses publik demo dicatat terpisah (TD-04)
 - **Tugas terkait**: TD-02 dan TD-03 di `TUGAS.md`
 - **Versi rilis**: `0.4.0-alpha.1` (MINOR), tag `v0.4.0-alpha.1`
 
@@ -53,13 +53,15 @@ di-push ke GitHub; GitHub Actions melakukan build; hasil build dikirim ke server
 | `cargo fmt --check` | Lolos |
 | SSH ke server dengan kunci deploy baru | Berhasil (`vps-yxtmib-22488`) |
 | nginx, unit systemd, `.env`, database `medical_demo` | Terpasang dan terverifikasi di server |
+| Deploy Demo #1 (commit `35cd158`) | Build sukses (11m 14s); rilis aktif di `/opt/medical/releases/35cd158…`; `medical.service` dan `medical-queue.service` aktif |
+| Data demo di server | 1 akun (`demo@medical.test`), 1 posker, 1 staff, 1 peran posker, **232 tabel baseline** |
+| Akses HTTP di server (`Host: 109.123.235.168`) | 200 pada `/` dan `/login` |
+| Akses publik `http://109.123.235.168` | **Bukan aplikasi ini**: IP publik dipakai bersama beberapa VPS dan port 80 menjawab halaman panel penyedia |
 
 ## Terblokir
-- Secret GitHub `DEPLOY_SSH_KEY` belum bisa dibuat dari sesi ini (tidak ada `gh`/token).
-  Deploy pertama dijalankan setelah secret itu diisi.
+- Akses publik demo menunggu tindakan di panel VPS: tambahkan port forwarding (mis. port publik → 80) atau pasang domain yang diarahkan ke IP ini. Port 80 di IP publik bersama itu tidak diteruskan ke VPS ini.
 
 ## Lanjutan
-- Isi secret `DEPLOY_SSH_KEY` (isi berkas `%TEMP%\opencode\medical_deploy`) di GitHub, lalu
-  jalankan workflow **Deploy Demo**.
+- Buka akses publik (port forwarding atau domain), lalu setel `APP_URL` di `/opt/medical/shared/.env` ke URL publiknya dan restart layanan.
 - Data contoh demo lintas modul menyusul sesuai keputusan pemilik.
 - Pertimbangkan rotasi kredensial MariaDB/Redis karena sudah dikirim lewat obrolan.
