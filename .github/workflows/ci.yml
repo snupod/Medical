@@ -21,7 +21,7 @@ jobs:
                 image: mariadb:latest
                 env:
                     MARIADB_ROOT_PASSWORD: root
-                    MARIADB_DATABASE: medisarva_v2_test
+                    MARIADB_DATABASE: medical_test
                 ports:
                     - 3306:3306
                 options: >-
@@ -30,13 +30,13 @@ jobs:
                     --health-timeout 5s
                     --health-retries 10
         env:
-            APP_NAME: Medisarva
+            APP_NAME: Medical
             DB_TIME_PRECISION: '0'
             CARGO_TERM_COLOR: always
             CARGO_INCREMENTAL: 0
             # Override .cargo/config.toml's shared local build-dir for rust-cache...
             CARGO_BUILD_BUILD_DIR: '{workspace-root}/target'
-            DATABASE_URL: mariadb://root:root@127.0.0.1:3306/medisarva_v2_test
+            DATABASE_URL: mariadb://root:root@127.0.0.1:3306/medical_test
         steps:
             - uses: actions/checkout@v7
 

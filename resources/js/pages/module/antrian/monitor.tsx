@@ -190,7 +190,7 @@ export default function Monitor(props: PropsMonitor) {
 
     return (
         <div className="flex min-h-screen flex-col bg-stone-100 font-sans text-stone-900 dark:bg-stone-950 dark:text-stone-100">
-            <Head title={`${s.panggilanAntrian} - ${props.settings?.nama ?? 'Medisarva'}`} />
+            <Head title={`${s.panggilanAntrian} - ${props.settings?.nama ?? 'Medical'}`} />
 
             <header className="flex flex-wrap items-center justify-between gap-3 bg-white px-6 py-4 shadow-md dark:bg-stone-900">
                 <div className="flex items-center gap-4">
@@ -202,7 +202,7 @@ export default function Monitor(props: PropsMonitor) {
                     />
                     <div>
                         <h1 className="text-2xl font-bold tracking-wider uppercase">
-                            {props.settings?.nama || 'Medisarva'}
+                            {props.settings?.nama || 'Medical'}
                         </h1>
                         <p className="text-sm tracking-widest text-stone-500 uppercase">{props.category_label}</p>
                     </div>
@@ -303,7 +303,7 @@ export default function Monitor(props: PropsMonitor) {
                     <div className="flex items-center gap-3 rounded-xl bg-white px-4 py-3 shadow-sm dark:bg-stone-900">
                         <i className="fa-solid fa-bullhorn shrink-0 text-teal-600" aria-hidden="true" />
                         <p className="truncate text-sm font-medium text-stone-700 md:text-base dark:text-stone-200">
-                            {isi(s.sambutanMonitor, { nama: props.settings?.nama ?? 'Medisarva' })}
+                            {isi(s.sambutanMonitor, { nama: props.settings?.nama ?? 'Medical' })}
                         </p>
                     </div>
                 </div>

@@ -2362,8 +2362,8 @@ dependencies = [
 ]
 
 [[package]]
-name = "medisarva-v2"
-version = "0.3.1-alpha.1"
+name = "medical"
+version = "0.4.0-alpha.1"
 dependencies = [
  "async-trait",
  "base64 0.22.1",

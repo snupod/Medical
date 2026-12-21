@@ -449,7 +449,7 @@ struct DirSementara(PathBuf);
 
 impl DirSementara {
     fn buat(nama: &str) -> Self {
-        Self(std::env::temp_dir().join(format!("medisarva-v2-paritas-skema-{}-{nama}", std::process::id())))
+        Self(std::env::temp_dir().join(format!("medical-paritas-skema-{}-{nama}", std::process::id())))
     }
 }
 

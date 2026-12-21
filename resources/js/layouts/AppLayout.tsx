@@ -1133,7 +1133,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
                         <img src={logo} alt="" className="size-10 shrink-0 rounded-lg object-contain" />
                         {terbuka ? (
                             <div className="min-w-0">
-                                <p className="truncate text-sm font-bold">{web_setting?.nama ?? 'Medisarva'}</p>
+                                <p className="truncate text-sm font-bold">{web_setting?.nama ?? 'Medical'}</p>
                                 <p className="text-[10px] font-medium tracking-[0.22em] text-stone-400 uppercase">
                                     {fasilitas ? `${fasilitas.jenis_label}` : 'Dashboard'}
                                 </p>

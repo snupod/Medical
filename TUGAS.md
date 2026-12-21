@@ -93,6 +93,13 @@ Proyek dipindahkan dari `D:\develop` (komputer lama) ke `C:\Users\dhrig\Document
 | PE-04 | Test debug penuh + pemeriksa statis (gerbang CI `cargo test`) | `Selesai` | `cargo test` debug: **761 lolos / 0 gagal / 121 ignored**; performa release **109/109**; guard hijau (`batas_modul` 13, `batas_framework` 3, `paritas_skema` 8, `integritas_skema` 2, `matriks_uji` 16); frontend `types:check`/`check`/`build` hijau; clippy `-D warnings` + fmt tetap hijau. Cakupan: 89/127 proses lengkap 5 kategori — 54 di antaranya masih `Uji` menunggu tinjauan/promosi pemilik; 38 proses kurang 61 fungsi test yang belum ditulis (22 performa, 39 debug) | #016 |
 | PE-05 | 61 test hilang ditulis; seluruh proses `Selesai`; push pertama | `Selesai` | 61 fungsi hilang terpenuhi (27 debug baru, 22 performa baru, 12 rename); `cargo test` **787 lolos / 0 gagal**; performa release **131/131**; `matriks_uji` ketat (`MATRIKS_UJI_HARUS_SELESAI=1`) hijau — **127/127 proses `Selesai`**, F4-03..07 + ringkasan Fase 4 `Selesai`. Versi `0.1.0-alpha.1`, tag `v0.1.0-alpha.1`, push pertama ke `origin` (snupod/Medical) cabang `0.x` | #017 |
 
+## Tugas tambahan
+| ID | Tugas | Status | Bukti | Catatan |
+|---|---|---|---|---|
+| TD-01 | Mode demo: data dikembalikan ke keadaan awal saat logout | `Selesai` | Baseline `demo_baseline_*`, command `demo:persiapan`/`demo:reset`, middleware logout, guard `DEMO_DATABASE`; fmt/clippy lolos, `cargo test --lib demo` 1 lulus, `cargo test --test demo` **10 lulus / 0 gagal** | #032; data contoh demo menyusul |
+| TD-02 | Ganti nama aplikasi menjadi Medical | `Selesai` | Paket Cargo `medical`, `APP_NAME=Medical`, teks cadangan UI/handler, database CI `medical_test`; riwayat dokumen dan rujukan aplikasi lama tidak diubah; suite penuh **825 lulus / 0 gagal** | #033 |
+| TD-03 | CI/CD build dan deploy demo ke server | `Terblokir` | `.github/workflows/deploy.yml`; server `/opt/medical` dengan nginx, `medical.service`, `medical-queue.service`, `.env`, database `medical_demo`, kunci SSH deploy | #033; menunggu secret `DEPLOY_SSH_KEY` diisi pemilik |
+
 ## Tugas di luar cakupan lokal (belum dikerjakan)
 | ID | Tugas | Status | Keterangan | Catatan |
 |---|---|---|---|---|

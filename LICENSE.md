@@ -3,7 +3,7 @@
 Copyright © 2026 snupod. Seluruh hak cipta dilindungi undang-undang.
 
 Perangkat lunak beserta dokumentasi, basis data, dan seluruh berkas yang menyertainya
-("Perangkat Lunak" aplikasi medisarva-v2) adalah milik eksklusif **snupod**
+("Perangkat Lunak" aplikasi Medical) adalah milik eksklusif **snupod**
 selanjutnya disebut "Pemilik". Perangkat Lunak ini **bukan perangkat lunak sumber
 terbuka** dan tidak tunduk pada lisensi open source apa pun.
 

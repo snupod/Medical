@@ -1,4 +1,4 @@
-# Diagram Arsitektur medisarva-v2
+# Diagram Arsitektur Medical
 
 SIMRS (sistem informasi manajemen rumah sakit) — penulisan ulang Laravel PHP
 lama (`medisarva/`, read-only) ke Laravel Rust. Modular monolith:
@@ -157,7 +157,7 @@ dari ringkasan repo — cocok untuk repo kecil/umum, tapi di sini:
    aliran balik hanya lewat event/kontrak. Tak ada di kode yang terbaca
    sebagai "gambar" oleh pembangkit diagram umum.
 4. **Repo lokal vs publik**: GitDiagram bekerja dari URL GitHub;
-   `medisarva-v2` belum tentu terpublikasi penuh (push pertama
+   `Medical` belum tentu terpublikasi penuh (push pertama
    `v0.1.0-alpha.1` ke `snupod/Medical` per #017), dan versi terbarunya
    adalah kondisi kerja lokal.
 5. **Frontend Fase 5 masih berjalan** — diagram LLM cenderung memakai

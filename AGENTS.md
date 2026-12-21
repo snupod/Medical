@@ -49,7 +49,7 @@ Load the relevant skill under `.agents/skills/` when working on these areas:
 
 ---
 
-# Aturan proyek medisarva-v2
+# Aturan proyek Medical
 
 Proyek ini adalah penulisan ulang backend dan database SIMRS `medisarva` (Laravel PHP) ke Laravel Rust. `medisarva/` di akar workspace hanya rujukan perilaku dan **tidak boleh diubah sama sekali**. Frontend React lama tidak disalin dan tidak diubah.
 

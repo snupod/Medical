@@ -105,7 +105,7 @@ async fn sukses_akses_kontrak_inertia_prop_lain(app: Application) -> laravel::Re
         .await
         .assert_ok()
         .assert_inertia()
-        .equals("name", "Medisarva")
+        .equals("name", "Medical")
         .equals("status", serde_json::Value::Null)
         .equals("fasilitas.jenis", "rumah_sakit")
         .equals("fasilitas.jenis_label", "Rumah Sakit")

@@ -568,11 +568,11 @@ pub fn props_monitor(
 ) -> Props {
     let settings = match identitas {
         Some(pengaturan) => json!({
-            "nama": pengaturan.nama.clone().unwrap_or_else(|| "Medisarva".to_owned()),
+            "nama": pengaturan.nama.clone().unwrap_or_else(|| "Medical".to_owned()),
             "alamat": pengaturan.alamat.clone().unwrap_or_default(),
             "video_id": pengaturan.video_youtube.clone().and_then(super::monitor::video_id),
         }),
-        None => json!({ "nama": "Medisarva", "alamat": "", "video_id": Value::Null }),
+        None => json!({ "nama": "Medical", "alamat": "", "video_id": Value::Null }),
     };
 
     props! {

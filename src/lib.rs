@@ -2,6 +2,7 @@ pub mod adaptor;
 mod app;
 pub mod config;
 pub mod console;
+pub mod demo;
 pub mod http;
 pub mod kernel;
 pub mod modul;
