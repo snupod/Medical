@@ -25,6 +25,10 @@ pub fn configure() -> ApplicationBuilder {
                 .health("/health");
         })
         .with_middleware(|middleware, _| {
+            // nginx lokal adalah satu-satunya proxy langsung: tanpa ini aplikasi melihat
+            // 127.0.0.1 sebagai IP klien dan mengira permintaan selalu http.
+            middleware.trust_proxies(["127.0.0.1"]);
+
             // Cookie yang ditulis JavaScript peramban (state sidebar + preferensi tampilan
             // di panel Sesuaikan) tidak boleh terenkripsi, agar terbaca server apa adanya;
             // pola yang sama dengan `encryptCookies(except: ['sidebar_state'])` aplikasi lama.

@@ -4,7 +4,7 @@
 - **Ditutup**: 2026-12-21
 - **Status**: `Selesai` untuk rename dan CI/CD; akses publik demo dicatat terpisah (TD-04)
 - **Tugas terkait**: TD-02 dan TD-03 di `TUGAS.md`
-- **Versi rilis**: `0.4.0-alpha.1` (MINOR), tag `v0.4.0-alpha.1`
+- **Versi rilis**: `0.4.0-alpha.2` (MINOR), tag `v0.4.0-alpha.2`
 
 ## Tujuan
 Pemilik proyek meminta: nama aplikasi tidak lagi "medisarva" melainkan **Medical**; kode
@@ -33,6 +33,10 @@ di-push ke GitHub; GitHub Actions melakukan build; hasil build dikirim ke server
 - **Kunci SSH deploy** dibuat di `%TEMP%\opencode\medical_deploy` (di luar repo); kunci
   publiknya sudah ditambahkan ke `authorized_keys` server dan diuji. Kunci privatnya harus
   disalin pemilik ke secret GitHub `DEPLOY_SSH_KEY`.
+- **HTTPS**: Certbot (metode webroot `/var/www/certbot`) menerbitkan sertifikat Let's Encrypt
+  untuk `medical.snupod.web.id`; nginx memuat blok 443 dan mengalihkan 80 → 443 (kecuali jalur
+  ACME). `APP_URL` menjadi `https://medical.snupod.web.id`. Aplikasi mempercayai proxy lokal
+  `127.0.0.1` (nginx) lewat `trust_proxies` agar skema dan IP klien terbaca benar.
 
 ## Keputusan dan alasan
 | Keputusan | Alasan |
@@ -57,11 +61,12 @@ di-push ke GitHub; GitHub Actions melakukan build; hasil build dikirim ke server
 | Data demo di server | 1 akun (`demo@medical.test`), 1 posker, 1 staff, 1 peran posker, **232 tabel baseline** |
 | Akses HTTP di server (`Host: 109.123.235.168`) | 200 pada `/` dan `/login` |
 | Akses publik `http://medical.snupod.web.id` | **200** pada `/` dan `/login` (DNS Cloudflare, `APP_URL` disesuaikan); IP publik bersama tetap hanya menjawab halaman panel bila dipanggil tanpa domain |
+| HTTPS `https://medical.snupod.web.id/login` | **200**, sertifikat Let's Encrypt valid (sampai 2027-03-21, perpanjangan otomatis); `http://` dijawab **301** ke https |
 
 ## Terblokir
 - Tidak ada. Domain `medical.snupod.web.id` sudah diarahkan ke VPS dan aplikasi menjawab 200.
 
 ## Lanjutan
 - Data contoh demo lintas modul menyusul sesuai keputusan pemilik.
-- Bila Cloudflare dipakai sebagai proxy (bukan DNS saja), tambahkan `trust_proxies` untuk rentang Cloudflare dan setel `APP_URL` ke `https://…` supaya IP klien dan tautan benar.
+- Bila Cloudflare dipakai sebagai proxy (bukan DNS saja), setel mode SSL **Full (strict)** (jangan Flexible, karena redirect 80 → 443 akan berputar) dan tambahkan rentang Cloudflare ke `trust_proxies`.
 - Pertimbangkan rotasi kredensial MariaDB/Redis karena sudah dikirim lewat obrolan.
