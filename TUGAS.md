@@ -100,7 +100,7 @@ Proyek dipindahkan dari `D:\develop` (komputer lama) ke `C:\Users\dhrig\Document
 | TD-02 | Ganti nama aplikasi menjadi Medical | `Selesai` | Paket Cargo `medical`, `APP_NAME=Medical`, teks cadangan UI/handler, database CI `medical_test`; riwayat dokumen dan rujukan aplikasi lama tidak diubah; suite penuh **825 lulus / 0 gagal** | #033 |
 | TD-03 | CI/CD build dan deploy demo ke server | `Selesai` | Deploy Demo #1 (`35cd158`) sukses: rilis aktif, `medical.service` + `medical-queue.service` aktif, 232 tabel baseline, akun demo ada, halaman internal 200 | #033 |
 | TD-04 | Akses publik demo | `Selesai` | `http://medical.snupod.web.id` menjawab 200 untuk `/` dan `/login`; `APP_URL` di server disesuaikan ke domain | #033 |
-| TD-05 | HTTPS demo dengan Certbot | `Selesai` | Sertifikat Let's Encrypt (sampai 2027-03-21, perpanjangan otomatis), nginx 443 + redirect 301 dari 80, `APP_URL=https://…`, proxy lokal dipercaya | #033 |
+| TD-05 | HTTPS demo dengan Certbot | `Selesai` | Sertifikat Let's Encrypt (sampai 2027-03-21, perpanjangan otomatis), nginx 443 + redirect 301 dari 80, `APP_URL=https://medical.snupod.web.id`, proxy lokal dipercaya | #033 |
 
 ## Tugas di luar cakupan lokal (belum dikerjakan)
 | ID | Tugas | Status | Keterangan | Catatan |

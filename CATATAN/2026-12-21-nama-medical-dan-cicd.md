@@ -3,7 +3,7 @@
 - **Dibuka**: 2026-12-21
 - **Ditutup**: 2026-12-21
 - **Status**: `Selesai` untuk rename dan CI/CD; akses publik demo dicatat terpisah (TD-04)
-- **Tugas terkait**: TD-02 dan TD-03 di `TUGAS.md`
+- **Tugas terkait**: TD-02 sampai TD-05 di `TUGAS.md`
 - **Versi rilis**: `0.4.0-alpha.2` (MINOR), tag `v0.4.0-alpha.2`
 
 ## Tujuan
@@ -62,6 +62,7 @@ di-push ke GitHub; GitHub Actions melakukan build; hasil build dikirim ke server
 | Akses HTTP di server (`Host: 109.123.235.168`) | 200 pada `/` dan `/login` |
 | Akses publik `http://medical.snupod.web.id` | **200** pada `/` dan `/login` (DNS Cloudflare, `APP_URL` disesuaikan); IP publik bersama tetap hanya menjawab halaman panel bila dipanggil tanpa domain |
 | HTTPS `https://medical.snupod.web.id/login` | **200**, sertifikat Let's Encrypt valid (sampai 2027-03-21, perpanjangan otomatis); `http://` dijawab **301** ke https |
+| Deploy rilis `ddf655d` (0.4.0-alpha.2) | Rilis aktif, kedua layanan aktif, HTTPS `/login` **200**; `Cargo.lock` sempat tertinggal dari versi baru sehingga build `--locked` gagal, diperbaiki lalu deployed ulang |
 
 ## Terblokir
 - Tidak ada. Domain `medical.snupod.web.id` sudah diarahkan ke VPS dan aplikasi menjawab 200.
