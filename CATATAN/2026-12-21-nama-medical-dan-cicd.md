@@ -56,12 +56,12 @@ di-push ke GitHub; GitHub Actions melakukan build; hasil build dikirim ke server
 | Deploy Demo #1 (commit `35cd158`) | Build sukses (11m 14s); rilis aktif di `/opt/medical/releases/35cd158…`; `medical.service` dan `medical-queue.service` aktif |
 | Data demo di server | 1 akun (`demo@medical.test`), 1 posker, 1 staff, 1 peran posker, **232 tabel baseline** |
 | Akses HTTP di server (`Host: 109.123.235.168`) | 200 pada `/` dan `/login` |
-| Akses publik `http://109.123.235.168` | **Bukan aplikasi ini**: IP publik dipakai bersama beberapa VPS dan port 80 menjawab halaman panel penyedia |
+| Akses publik `http://medical.snupod.web.id` | **200** pada `/` dan `/login` (DNS Cloudflare, `APP_URL` disesuaikan); IP publik bersama tetap hanya menjawab halaman panel bila dipanggil tanpa domain |
 
 ## Terblokir
-- Akses publik demo menunggu tindakan di panel VPS: tambahkan port forwarding (mis. port publik → 80) atau pasang domain yang diarahkan ke IP ini. Port 80 di IP publik bersama itu tidak diteruskan ke VPS ini.
+- Tidak ada. Domain `medical.snupod.web.id` sudah diarahkan ke VPS dan aplikasi menjawab 200.
 
 ## Lanjutan
-- Buka akses publik (port forwarding atau domain), lalu setel `APP_URL` di `/opt/medical/shared/.env` ke URL publiknya dan restart layanan.
 - Data contoh demo lintas modul menyusul sesuai keputusan pemilik.
+- Bila Cloudflare dipakai sebagai proxy (bukan DNS saja), tambahkan `trust_proxies` untuk rentang Cloudflare dan setel `APP_URL` ke `https://…` supaya IP klien dan tautan benar.
 - Pertimbangkan rotasi kredensial MariaDB/Redis karena sudah dikirim lewat obrolan.
